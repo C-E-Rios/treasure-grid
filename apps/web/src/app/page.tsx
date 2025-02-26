@@ -21,7 +21,7 @@ interface Square {
 }
 
 // Update this to match your local Hardhat node deployment address
-const gameManagerAddress = "0x5FbDB2315678afecb367f032d93F642f64180aa3"
+const gameManagerAddress = "0x8A791620dd6260079BF849Dc5567aDC3F2FdC318"
 
 // Minimal ABI for our GameManager contract functions
 const gameManagerABI = [

@@ -25,6 +25,7 @@
     "typescript": "^5"
   },
   "dependencies": {
+    "@openzeppelin/contracts": "^5.2.0",
     "@repo/typescript-config": "workspace:*"
   }
 }
