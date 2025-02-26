@@ -49,6 +49,7 @@ export interface GameManagerInterface extends Interface {
       | "revealsPerAddress"
       | "revealsPerRound"
       | "transferOwnership"
+      | "withdrawPrizePool"
   ): FunctionFragment;
 
   getEvent(
@@ -137,6 +138,10 @@ export interface GameManagerInterface extends Interface {
     functionFragment: "transferOwnership",
     values: [AddressLike]
   ): string;
+  encodeFunctionData(
+    functionFragment: "withdrawPrizePool",
+    values?: undefined
+  ): string;
 
   decodeFunctionResult(functionFragment: "BASE_COST", data: BytesLike): Result;
   decodeFunctionResult(
@@ -207,6 +212,10 @@ export interface GameManagerInterface extends Interface {
   ): Result;
   decodeFunctionResult(
     functionFragment: "transferOwnership",
+    data: BytesLike
+  ): Result;
+  decodeFunctionResult(
+    functionFragment: "withdrawPrizePool",
     data: BytesLike
   ): Result;
 }
@@ -405,6 +414,8 @@ export interface GameManager extends BaseContract {
     "nonpayable"
   >;
 
+  withdrawPrizePool: TypedContractMethod<[], [void], "nonpayable">;
+
   getFunction<T extends ContractMethod = ContractMethod>(
     key: string | FunctionFragment
   ): T;
@@ -492,6 +503,9 @@ export interface GameManager extends BaseContract {
   getFunction(
     nameOrSignature: "transferOwnership"
   ): TypedContractMethod<[newOwner: AddressLike], [void], "nonpayable">;
+  getFunction(
+    nameOrSignature: "withdrawPrizePool"
+  ): TypedContractMethod<[], [void], "nonpayable">;
 
   getEvent(
     key: "BoardReset"

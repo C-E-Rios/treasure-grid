@@ -9,11 +9,11 @@ contract GameManager is Ownable, ReentrancyGuard {
     uint256 public constant GRID_SIZE = 50;  // Total number of squares (10x5 grid)
     uint256 public constant GRID_WIDTH = 10; // Width of the grid (number of columns)
     uint256 public constant GRID_HEIGHT = 5; // Height of the grid (number of rows)
-    uint8 public constant NUM_IMAGES = 10;    // Number of different image types
+    uint8 public constant NUM_IMAGES = 3;    // Number of different image types
 
     // **Pricing Constants**
     uint256 public constant BASE_COST = 0.1 ether;              // Base cost for first reveal
-    uint256 public constant INCREASE_PER_REVEAL = 0.01 ether;  // 10% increase per subsequent reveal
+    uint256 public constant INCREASE_PER_REVEAL = 0.01 ether;  // Increase per subsequent reveal
     uint256 public constant GLOBAL_INCREASE_NUMERATOR = 101;   // Represents 1.01x multiplier
     uint256 public constant GLOBAL_INCREASE_DENOMINATOR = 100;
 
@@ -53,15 +53,13 @@ contract GameManager is Ownable, ReentrancyGuard {
 
     // **Cost Calculation Function**
     function getRevealCost(address revealer) public view returns (uint256) {
-        // Use reveals in the current round for cost calculation
         uint256 reveals = revealsPerRound[currentRound][revealer];
         uint256 individualFactor = reveals == 0 ? BASE_COST : BASE_COST + (INCREASE_PER_REVEAL * reveals);
-
-        // Apply global multiplier based on total reveals
-        uint256 cost = individualFactor;
-        for (uint256 i = 0; i < globalRevealCount; i++) {
-            cost = (cost * GLOBAL_INCREASE_NUMERATOR) / GLOBAL_INCREASE_DENOMINATOR;
-        }
+        
+        // Linear approximation: 1 + (0.01 * globalRevealCount)
+        uint256 globalMultiplier = GLOBAL_INCREASE_DENOMINATOR + ((GLOBAL_INCREASE_NUMERATOR - GLOBAL_INCREASE_DENOMINATOR) * globalRevealCount);
+        uint256 cost = (individualFactor * globalMultiplier) / GLOBAL_INCREASE_DENOMINATOR;
+        
         return cost;
     }
 
@@ -79,7 +77,7 @@ contract GameManager is Ownable, ReentrancyGuard {
         return uint8(random % NUM_IMAGES);
     }
 
-    // **Reveal Square Function**
+    // **Reveal Square Function (Modified to Reset Entire Board on Win)**
     function revealSquare(uint256 index) external payable nonReentrant {
         require(index < GRID_SIZE, "Invalid index");
         require(!grid[index].revealed, "Square already revealed");
@@ -87,12 +85,13 @@ contract GameManager is Ownable, ReentrancyGuard {
         uint256 cost = getRevealCost(msg.sender);
         require(msg.value >= cost, "Insufficient funds for reveal");
 
-        prizePool += msg.value;
+        Square storage square = grid[index];
+        prizePool += cost;
 
         uint8 image = assignRandomImage(index);
-        grid[index].imageId = image;
-        grid[index].revealed = true;
-        grid[index].revealedBy = msg.sender;
+        square.imageId = image;
+        square.revealed = true;
+        square.revealedBy = msg.sender;
 
         if (lastRevealer == msg.sender) {
             consecutiveReveals[msg.sender] += 1;
@@ -102,8 +101,8 @@ contract GameManager is Ownable, ReentrancyGuard {
         lastRevealer = msg.sender;
 
         globalRevealCount += 1;
-        revealsPerRound[currentRound][msg.sender] += 1; // Increment per-round reveal count
-        revealsPerAddress[msg.sender] += 1;             // Increment total reveal count
+        revealsPerRound[currentRound][msg.sender] += 1;
+        revealsPerAddress[msg.sender] += 1;
 
         emit SquareRevealed(index, msg.sender, image, cost);
 
@@ -116,21 +115,18 @@ contract GameManager is Ownable, ReentrancyGuard {
             globalRevealCount = 0;
             (bool success, ) = payable(msg.sender).call{value: prize}("");
             require(success, "Prize transfer failed");
-            for (uint256 i = 0; i < winningSquares.length; i++) {
-                uint256 idx = winningSquares[i];
-                grid[idx].revealed = false;
-                grid[idx].imageId = assignRandomImage(idx);
-                grid[idx].revealedBy = address(0);
-                emit SquareReset(idx, grid[idx].imageId);
-            }
+            resetBoard(); // Reset entire board on win
             emit Win(msg.sender, prize, winningSquares);
-            currentRound += 1; // Advance round to reset costs for all players
+            currentRound += 1;
         } else if (boardFull) {
-            resetBoard(); // Board reset without changing round
+            resetBoard();
         }
 
         if (msg.value > cost) {
-            payable(msg.sender).transfer(msg.value - cost);
+            (bool refundSuccess, ) = payable(msg.sender).call{value: msg.value - cost}("");
+            if (!refundSuccess) {
+                // Excess remains in contract
+            }
         }
     }
 
@@ -144,35 +140,27 @@ contract GameManager is Ownable, ReentrancyGuard {
         return true;
     }
 
-    // **Reset Board (Internal)**
+    // **Reset Board**
     function resetBoard() internal {
         for (uint256 i = 0; i < GRID_SIZE; i++) {
-            grid[i].revealed = false;
-            grid[i].imageId = assignRandomImage(i);
-            grid[i].revealedBy = address(0);
-            emit SquareReset(i, grid[i].imageId);
+            Square storage square = grid[i];
+            square.revealed = false;
+            square.imageId = assignRandomImage(i);
+            square.revealedBy = address(0);
+            // emit SquareReset(i, square.imageId); // Commented out for gas savings
         }
         globalRevealCount = 0;
         emit BoardReset();
     }
 
-    // **Helper Function to Check Winning Line**
-    function isWinningLine(
-        uint256 a,
-        uint256 b,
-        uint256 c,
-        uint8 img
-    ) internal view returns (bool) {
-        if (a >= GRID_SIZE || b >= GRID_SIZE || c >= GRID_SIZE) {
-            return false;
+    // **Helper Function to Check Line**
+    function checkLine(uint256[] memory indices, uint8 img) internal view returns (bool) {
+        for (uint256 i = 0; i < indices.length; i++) {
+            if (indices[i] >= GRID_SIZE || !grid[indices[i]].revealed || grid[indices[i]].imageId != img) {
+                return false;
+            }
         }
-        return
-            grid[a].revealed &&
-            grid[b].revealed &&
-            grid[c].revealed &&
-            grid[a].imageId == img &&
-            grid[b].imageId == img &&
-            grid[c].imageId == img;
+        return true;
     }
 
     // **Check Win Condition**
@@ -181,96 +169,62 @@ contract GameManager is Ownable, ReentrancyGuard {
         uint256 col = index % GRID_WIDTH;
         uint8 img = grid[index].imageId;
 
-        // **Horizontal Checks**
-        if (col >= 2 && isWinningLine(index - 2, index - 1, index, img)) {
-            uint256[] memory winningIndices = new uint256[](3);
-            winningIndices[0] = index - 2;
-            winningIndices[1] = index - 1;
-            winningIndices[2] = index;
-            return winningIndices;
+        uint256[] memory line = new uint256[](3);
+
+        // Horizontal Checks
+        if (col >= 2) {
+            line[0] = index - 2; line[1] = index - 1; line[2] = index;
+            if (checkLine(line, img)) return line;
         }
-        if (col >= 1 && col <= GRID_WIDTH - 2 && isWinningLine(index - 1, index, index + 1, img)) {
-            uint256[] memory winningIndices = new uint256[](3);
-            winningIndices[0] = index - 1;
-            winningIndices[1] = index;
-            winningIndices[2] = index + 1;
-            return winningIndices;
+        if (col >= 1 && col <= GRID_WIDTH - 2) {
+            line[0] = index - 1; line[1] = index; line[2] = index + 1;
+            if (checkLine(line, img)) return line;
         }
-        if (col <= GRID_WIDTH - 3 && isWinningLine(index, index + 1, index + 2, img)) {
-            uint256[] memory winningIndices = new uint256[](3);
-            winningIndices[0] = index;
-            winningIndices[1] = index + 1;
-            winningIndices[2] = index + 2;
-            return winningIndices;
+        if (col <= GRID_WIDTH - 3) {
+            line[0] = index; line[1] = index + 1; line[2] = index + 2;
+            if (checkLine(line, img)) return line;
         }
 
-        // **Vertical Checks**
-        if (row >= 2 && isWinningLine(index - 2 * GRID_WIDTH, index - GRID_WIDTH, index, img)) {
-            uint256[] memory winningIndices = new uint256[](3);
-            winningIndices[0] = index - 2 * GRID_WIDTH;
-            winningIndices[1] = index - GRID_WIDTH;
-            winningIndices[2] = index;
-            return winningIndices;
+        // Vertical Checks
+        if (row >= 2) {
+            line[0] = index - 2 * GRID_WIDTH; line[1] = index - GRID_WIDTH; line[2] = index;
+            if (checkLine(line, img)) return line;
         }
-        if (row >= 1 && row <= GRID_HEIGHT - 2 && isWinningLine(index - GRID_WIDTH, index, index + GRID_WIDTH, img)) {
-            uint256[] memory winningIndices = new uint256[](3);
-            winningIndices[0] = index - GRID_WIDTH;
-            winningIndices[1] = index;
-            winningIndices[2] = index + GRID_WIDTH;
-            return winningIndices;
+        if (row >= 1 && row <= GRID_HEIGHT - 2) {
+            line[0] = index - GRID_WIDTH; line[1] = index; line[2] = index + GRID_WIDTH;
+            if (checkLine(line, img)) return line;
         }
-        if (row <= GRID_HEIGHT - 3 && isWinningLine(index, index + GRID_WIDTH, index + 2 * GRID_WIDTH, img)) {
-            uint256[] memory winningIndices = new uint256[](3);
-            winningIndices[0] = index;
-            winningIndices[1] = index + GRID_WIDTH;
-            winningIndices[2] = index + 2 * GRID_WIDTH;
-            return winningIndices;
+        if (row <= GRID_HEIGHT - 3) {
+            line[0] = index; line[1] = index + GRID_WIDTH; line[2] = index + 2 * GRID_WIDTH;
+            if (checkLine(line, img)) return line;
         }
 
-        // **Diagonal Checks: Top-Left to Bottom-Right**
-        if (row >= 2 && col >= 2 && isWinningLine(index - 2 * (GRID_WIDTH + 1), index - (GRID_WIDTH + 1), index, img)) {
-            uint256[] memory winningIndices = new uint256[](3);
-            winningIndices[0] = index - 2 * (GRID_WIDTH + 1);
-            winningIndices[1] = index - (GRID_WIDTH + 1);
-            winningIndices[2] = index;
-            return winningIndices;
+        // Diagonal Checks: Top-Left to Bottom-Right
+        if (row >= 2 && col >= 2) {
+            line[0] = index - 2 * (GRID_WIDTH + 1); line[1] = index - (GRID_WIDTH + 1); line[2] = index;
+            if (checkLine(line, img)) return line;
         }
-        if (row >= 1 && row <= GRID_HEIGHT - 2 && col >= 1 && col <= GRID_WIDTH - 2 && isWinningLine(index - (GRID_WIDTH + 1), index, index + (GRID_WIDTH + 1), img)) {
-            uint256[] memory winningIndices = new uint256[](3);
-            winningIndices[0] = index - (GRID_WIDTH + 1);
-            winningIndices[1] = index;
-            winningIndices[2] = index + (GRID_WIDTH + 1);
-            return winningIndices;
+        if (row >= 1 && row <= GRID_HEIGHT - 2 && col >= 1 && col <= GRID_WIDTH - 2) {
+            line[0] = index - (GRID_WIDTH + 1); line[1] = index; line[2] = index + (GRID_WIDTH + 1);
+            if (checkLine(line, img)) return line;
         }
-        if (row <= GRID_HEIGHT - 3 && col <= GRID_WIDTH - 3 && isWinningLine(index, index + (GRID_WIDTH + 1), index + 2 * (GRID_WIDTH + 1), img)) {
-            uint256[] memory winningIndices = new uint256[](3);
-            winningIndices[0] = index;
-            winningIndices[1] = index + (GRID_WIDTH + 1);
-            winningIndices[2] = index + 2 * (GRID_WIDTH + 1);
-            return winningIndices;
+        if (row <= GRID_HEIGHT - 3 && col <= GRID_WIDTH - 3) {
+            line[0] = index; line[1] = index + (GRID_WIDTH + 1); line[2] = index + 2 * (GRID_WIDTH + 1);
+            if (checkLine(line, img)) return line;
         }
 
-        // **Diagonal Checks: Top-Right to Bottom-Left**
-        if (row >= 2 && col <= GRID_WIDTH - 3 && isWinningLine(index - 2 * (GRID_WIDTH - 1), index - (GRID_WIDTH - 1), index, img)) {
-            uint256[] memory winningIndices = new uint256[](3);
-            winningIndices[0] = index - 2 * (GRID_WIDTH - 1);
-            winningIndices[1] = index - (GRID_WIDTH - 1);
-            winningIndices[2] = index;
-            return winningIndices;
+        // Diagonal Checks: Top-Right to Bottom-Left
+        if (row >= 2 && col <= GRID_WIDTH - 3) {
+            line[0] = index - 2 * (GRID_WIDTH - 1); line[1] = index - (GRID_WIDTH - 1); line[2] = index;
+            if (checkLine(line, img)) return line;
         }
-        if (row >= 1 && row <= GRID_HEIGHT - 2 && col >= 1 && col <= GRID_WIDTH - 2 && isWinningLine(index - (GRID_WIDTH - 1), index, index + (GRID_WIDTH - 1), img)) {
-            uint256[] memory winningIndices = new uint256[](3);
-            winningIndices[0] = index - (GRID_WIDTH - 1);
-            winningIndices[1] = index;
-            winningIndices[2] = index + (GRID_WIDTH - 1);
-            return winningIndices;
+        if (row >= 1 && row <= GRID_HEIGHT - 2 && col >= 1 && col <= GRID_WIDTH - 2) {
+            line[0] = index - (GRID_WIDTH - 1); line[1] = index; line[2] = index + (GRID_WIDTH - 1);
+            if (checkLine(line, img)) return line;
         }
-        if (row <= GRID_HEIGHT - 3 && col >= 2 && isWinningLine(index, index + (GRID_WIDTH - 1), index + 2 * (GRID_WIDTH - 1), img)) {
-            uint256[] memory winningIndices = new uint256[](3);
-            winningIndices[0] = index;
-            winningIndices[1] = index + (GRID_WIDTH - 1);
-            winningIndices[2] = index + 2 * (GRID_WIDTH - 1);
-            return winningIndices;
+        if (row <= GRID_HEIGHT - 3 && col >= 2) {
+            line[0] = index; line[1] = index + (GRID_WIDTH - 1); line[2] = index + 2 * (GRID_WIDTH - 1);
+            if (checkLine(line, img)) return line;
         }
 
         return new uint256[](0);
@@ -279,6 +233,14 @@ contract GameManager is Ownable, ReentrancyGuard {
     // **Admin Reset Board (Owner Only)**
     function adminResetBoard() public onlyOwner {
         resetBoard();
+    }
+
+    // **Withdraw Prize Pool**
+    function withdrawPrizePool() external onlyOwner {
+        uint256 amount = prizePool;
+        prizePool = 0;
+        (bool success, ) = payable(owner()).call{value: amount}("");
+        require(success, "Withdrawal failed");
     }
 
     // **Receive Ether Function**
