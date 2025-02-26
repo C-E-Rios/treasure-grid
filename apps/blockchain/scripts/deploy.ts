@@ -2,7 +2,7 @@ import { ethers } from "hardhat"
 
 async function main() {
   const GameManager = await ethers.getContractFactory("GameManager")
-  const gameManager = await GameManager.deploy()
+  const gameManager = await GameManager.deploy({ gasLimit: 5000000 })
   await gameManager.waitForDeployment()
 
   const address = await gameManager.getAddress()
