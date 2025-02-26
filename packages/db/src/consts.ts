@@ -1,1 +1,1 @@
-export const dbPrefix = "db";
+export const dbPrefix = "db"

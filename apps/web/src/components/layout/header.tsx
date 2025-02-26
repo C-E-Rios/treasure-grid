@@ -1,20 +1,20 @@
-"use client";
+"use client"
 
-import { useState } from "react";
-import Link from "next/link";
-import Image from "next/image";
-import { Menu, X } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { buttonVariants } from "@/components/ui/button";
-import { Button } from "@/components/ui/button";
-import { SignedIn, SignedOut, UserButton } from "@clerk/nextjs";
+import { useState } from "react"
+import Link from "next/link"
+import Image from "next/image"
+import { Menu, X } from "lucide-react"
+import { cn } from "@/lib/utils"
+import { buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
+import { SignedIn, SignedOut, UserButton } from "@clerk/nextjs"
 
 export function Header() {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
 
   const toggleMenu = () => {
-    setIsMenuOpen(!isMenuOpen);
-  };
+    setIsMenuOpen(!isMenuOpen)
+  }
 
   return (
     <header className="relative sticky top-0 z-50 border-b bg-background">
@@ -57,7 +57,10 @@ export function Header() {
               <UserButton />
             </SignedIn>
             <SignedOut>
-              <Link href="/signin" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+              <Link
+                href="/signin"
+                className={buttonVariants({ variant: "ghost", size: "sm" })}
+              >
                 Log in
               </Link>
               <Link href="/signup" className={buttonVariants({ size: "sm" })}>
@@ -99,12 +102,19 @@ export function Header() {
               <UserButton />
             </SignedIn>
             <SignedOut>
-              <Link href="/signup" className={buttonVariants({ size: "sm", className: "w-full" })}>
+              <Link
+                href="/signup"
+                className={buttonVariants({ size: "sm", className: "w-full" })}
+              >
                 Sign up
               </Link>
               <Link
                 href="/login"
-                className={buttonVariants({ variant: "ghost", size: "sm", className: "w-full" })}
+                className={buttonVariants({
+                  variant: "ghost",
+                  size: "sm",
+                  className: "w-full",
+                })}
               >
                 Log in
               </Link>
@@ -134,5 +144,5 @@ export function Header() {
         </div>
       </div>
     </header>
-  );
+  )
 }

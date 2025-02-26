@@ -1,0 +1,9 @@
+accounts[0].keys()
+accounts
+for (let i = 0; i < accounts.length; i++) {    const privateKey = await accounts[i].getPrivateKey();    console.log(`Account ${i}: ${privateKey}`);}
+   console.log(privateKey);
+   const privateKey = await accounts[0].getPrivateKey(); // Replace 0 with the index of the account you want
+const accounts = await ethers.getSigners()
+   console.log(privateKey);
+   const privateKey = await accounts[0].getPrivateKey(); // Replace 0 with the index of the account you want
+  const accounts = await ethers.getSigners();

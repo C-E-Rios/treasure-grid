@@ -1,15 +1,15 @@
-import { Hono } from "hono";
-import { cors } from "hono/cors";
+import { Hono } from "hono"
+import { cors } from "hono/cors"
 
-import { postRoutes } from "@/modules/posts";
+import { postRoutes } from "@/modules/posts"
 
-import { logger } from "hono/logger";
-import { errorHandler } from "@/pkg/middleware/error";
-import { webhookRoutes } from "@/modules/webhooks/webhook.routes";
+import { logger } from "hono/logger"
+import { errorHandler } from "@/pkg/middleware/error"
+import { webhookRoutes } from "@/modules/webhooks/webhook.routes"
 
-const app = new Hono();
+const app = new Hono()
 
-app.use("*", logger());
+app.use("*", logger())
 
 app.use(
   "*",
@@ -21,22 +21,22 @@ app.use(
     maxAge: 600,
     credentials: true,
   }),
-);
+)
 
 app.get("/health", (c) => {
-  return c.text("OK");
-});
+  return c.text("OK")
+})
 
 const routes = app
   .basePath("/api")
   .use("*", errorHandler())
   .route("/webhooks", webhookRoutes)
-  .route("/posts", postRoutes);
+  .route("/posts", postRoutes)
 
-export type AppType = typeof routes;
+export type AppType = typeof routes
 
 export default {
   port: 3004,
   fetch: app.fetch,
   idleTimeout: 30,
-};
+}

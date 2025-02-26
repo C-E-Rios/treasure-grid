@@ -1,20 +1,23 @@
-import pino, { stdTimeFunctions } from "pino";
+import pino, { stdTimeFunctions } from "pino"
 
 interface LoggerOptions {
-  level?: string;
-  prettyPrint?: boolean;
+  level?: string
+  prettyPrint?: boolean
 }
 
-function createLogger({ level = "info", prettyPrint = false }: LoggerOptions = {}) {
+function createLogger({
+  level = "info",
+  prettyPrint = false,
+}: LoggerOptions = {}) {
   const options: pino.LoggerOptions = {
     level,
     formatters: {
       level: (label) => {
-        return { level: label.toUpperCase() };
+        return { level: label.toUpperCase() }
       },
     },
     timestamp: stdTimeFunctions.isoTime,
-  };
+  }
 
   if (prettyPrint) {
     options.transport = {
@@ -22,14 +25,14 @@ function createLogger({ level = "info", prettyPrint = false }: LoggerOptions = {
       options: {
         colorize: true,
       },
-    };
+    }
   }
 
-  return pino(options);
+  return pino(options)
 }
 
 const logger = createLogger({
   prettyPrint: true,
-});
+})
 
-export { createLogger, logger };
+export { createLogger, logger }
