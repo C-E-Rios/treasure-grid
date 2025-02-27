@@ -1,81 +1,65 @@
 import { ethers } from "hardhat"
+import * as dotenv from "dotenv"
+
+dotenv.config()
 
 async function main() {
-  // Get the signer
   const [deployer] = await ethers.getSigners()
-  console.log("Deploying from account:", await deployer.getAddress())
+  console.log("Deploying from:", await deployer.getAddress())
+  console.log(
+    "Account balance:",
+    ethers.formatEther(await ethers.provider.getBalance(deployer.address)),
+    "ETH",
+  )
 
-  // Get balance using provider
-  const balance = await ethers.provider.getBalance(deployer.address)
-  console.log("Account balance:", ethers.formatEther(balance), "ETH")
+  const authorizedSigner = process.env.AUTHORISED_WALLET_ADDRESS
+  if (!authorizedSigner) {
+    throw new Error("AUTHORISED_WALLET_ADDRESS not set in .env")
+  }
+  console.log("Authorized signer:", authorizedSigner)
 
-  // Get the contract factory with signer
   const GameManager = await ethers.getContractFactory("GameManager", deployer)
 
-  // Prepare the deployment transaction
-  const deployTx = await GameManager.getDeployTransaction()
-
-  // Try to estimate gas without a limit first
-  let deploymentGasEstimate: bigint
+  console.log("Deploying GameManager...")
+  const deployTx = await GameManager.getDeployTransaction(authorizedSigner)
+  let gasEstimate: bigint
   try {
-    deploymentGasEstimate = await deployer.estimateGas(deployTx)
-    console.log("Initial gas estimate:", deploymentGasEstimate.toString())
+    gasEstimate = await deployer.estimateGas(deployTx)
   } catch (error: any) {
-    console.log(
-      "Initial gas estimation failed (might need static call):",
-      error.message,
-    )
-
-    // If estimation fails, try with a high gas limit
-    deploymentGasEstimate = await deployer.estimateGas({
+    console.log("Initial gas estimation failed:", error.message)
+    gasEstimate = await deployer.estimateGas({
       ...deployTx,
-      gasLimit: ethers.parseUnits("5000000", "wei"), // 5M gas as a high initial ceiling
+      gasLimit: ethers.parseUnits("5000000", "wei"),
     })
-    console.log(
-      "Estimated gas with high limit:",
-      deploymentGasEstimate.toString(),
-    )
   }
+  console.log("Gas estimate:", gasEstimate.toString())
 
-  // Get fee data
   const feeData = await ethers.provider.getFeeData()
   const gasPrice = feeData.gasPrice
-  if (!gasPrice) {
-    throw new Error("Could not fetch gas price from provider")
-  }
+  if (!gasPrice) throw new Error("Could not fetch gas price")
 
-  // Calculate cost with buffer (20% extra)
-  const gasWithBuffer = (deploymentGasEstimate * 120n) / 100n
+  const gasWithBuffer = (gasEstimate * 120n) / 100n
   const estimatedCost = ethers.formatEther(gasWithBuffer * gasPrice)
-  console.log("Gas estimate with 20% buffer:", gasWithBuffer.toString())
-  console.log("Estimated deployment cost with buffer:", estimatedCost, "ETH")
+  console.log("Gas with 20% buffer:", gasWithBuffer.toString())
+  console.log("Estimated cost:", estimatedCost, "ETH")
 
-  // Deploy with calculated gas limit
-  console.log("Deploying GameManager with calculated gas limit...")
-  const gameManager = await GameManager.deploy({
+  const gameManager = await GameManager.deploy(authorizedSigner, {
     gasLimit: gasWithBuffer,
-    gasPrice: gasPrice,
+    gasPrice,
   })
 
-  // Wait for deployment to complete
   const deploymentTx = await gameManager.waitForDeployment()
   const address = await gameManager.getAddress()
-
-  // Get actual gas used
-  const deployTransaction = deploymentTx.deploymentTransaction()
-  if (!deployTransaction) {
-    throw new Error("Deployment transaction not found")
-  }
   const receipt = await ethers.provider.getTransactionReceipt(
-    deployTransaction.hash,
+    deploymentTx.deploymentTransaction()?.hash ?? "",
   )
-  console.log("Actual gas used:", receipt?.gasUsed.toString())
+  console.log("Actual gas used:", receipt?.gasUsed.toString() ?? "0")
   console.log("GameManager deployed to:", address)
 }
 
 main()
   .then(() => process.exit(0))
   .catch((error) => {
-    console.error("Full error details:", error)
+    console.error("Error:", error.message)
     process.exit(1)
   })

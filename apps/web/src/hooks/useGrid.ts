@@ -5,6 +5,7 @@ import { gameManagerABI } from "@/lib/contractABI"
 import { GAME_MANAGER_ADDRESS, ZERO_ADDRESS } from "@/lib/constants"
 import { createClient } from "@supabase/supabase-js"
 import { Database } from "@/types/supabase"
+import { checkTwitterConnection as checkTwitterAuth } from "@/lib/twitter-auth"
 
 // Initialize Supabase client
 const supabase = createClient<Database>(
@@ -12,9 +13,7 @@ const supabase = createClient<Database>(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
   {
     auth: { persistSession: true, autoRefreshToken: true },
-    realtime: {
-      params: { eventsPerSecond: 10 },
-    },
+    realtime: { params: { eventsPerSecond: 10 } },
   },
 )
 
@@ -37,19 +36,18 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
     }),
   )
   const [loadingGrid, setLoadingGrid] = useState(false)
-  const [isMinting, setIsMinting] = useState(false) // Local minting state
-  const [globalIsMinting, setGlobalIsMinting] = useState(false) // Global minting state from Supabase
+  const [isMinting, setIsMinting] = useState(false)
+  const [globalIsMinting, setGlobalIsMinting] = useState(false)
   const [prizePool, setPrizePool] = useState<string>("")
   const [isBoardFull, setIsBoardFull] = useState<boolean>(false)
   const [winAmount, setWinAmount] = useState<string>("0")
   const [costRefreshTrigger, setCostRefreshTrigger] = useState(0)
   const [mintingWallet, setMintingWallet] = useState<string | null>(null)
+  const [isTwitterConnected, setIsTwitterConnected] = useState(false)
 
-  // Function to reset minting state if it gets stuck
   const resetMintingState = useCallback(async () => {
     setIsMinting(false)
     setGlobalIsMinting(false)
-
     try {
       await supabase
         .from("minting_state")
@@ -78,8 +76,6 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
       )
 
       const results = await Promise.all(gridPromises)
-
-      // Only update the state if there are actual changes
       const newGrid = results.map((result: any, index) => {
         if (Array.isArray(result)) {
           return {
@@ -93,19 +89,16 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
             imageId: Number(result.imageId),
             revealedBy: result.revealedBy,
           }
-        } else {
-          // Preserve existing square data if available
-          return (
-            gridState[index] || {
-              revealed: false,
-              imageId: 0,
-              revealedBy: ZERO_ADDRESS,
-            }
-          )
         }
+        return (
+          gridState[index] || {
+            revealed: false,
+            imageId: 0,
+            revealedBy: ZERO_ADDRESS,
+          }
+        )
       })
 
-      // Check if the grid has actually changed before updating state
       const hasChanged = newGrid.some((square, index) => {
         const currentSquare = gridState[index]
         return (
@@ -115,12 +108,9 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
         )
       })
 
-      if (hasChanged) {
-        setGridState(newGrid)
-      }
+      if (hasChanged) setGridState(newGrid)
     } catch (error) {
       console.error("Error fetching grid:", error)
-      // Don't reset the grid state on error to avoid flashing
     } finally {
       setLoadingGrid(false)
     }
@@ -151,11 +141,9 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
     }
   }, [publicClient])
 
-  // Update Supabase minting state
   const updateGlobalMintingState = async (isMinting: boolean) => {
     try {
       const walletToStore = isMinting ? address : null
-
       const { error } = await supabase.from("minting_state").upsert(
         {
           id: 1,
@@ -166,24 +154,7 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
         { onConflict: "id" },
       )
 
-      if (error) {
-        console.error("Error updating minting state with upsert:", error)
-        const { error: updateError } = await supabase
-          .from("minting_state")
-          .update({
-            is_minting: isMinting,
-            updated_at: new Date().toISOString(),
-            wallet_address: walletToStore,
-          })
-          .eq("id", 1)
-
-        if (updateError) {
-          console.error(
-            "Error updating minting state with update:",
-            updateError,
-          )
-        }
-      }
+      if (error) throw error
     } catch (error) {
       console.error("Error updating minting state:", error)
     }
@@ -199,12 +170,9 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
           .select("is_minting, wallet_address")
           .eq("id", 1)
           .single()
-
         if (data) {
           setGlobalIsMinting(data.is_minting)
-          if (data.is_minting && publicClient) {
-            fetchGrid()
-          }
+          if (data.is_minting) fetchGrid()
         }
       } catch (error) {
         console.error("Error fetching initial minting state:", error)
@@ -217,11 +185,7 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
       .channel("minting_state_changes")
       .on(
         "postgres_changes",
-        {
-          event: "UPDATE",
-          schema: "public",
-          table: "minting_state",
-        },
+        { event: "UPDATE", schema: "public", table: "minting_state" },
         (payload) => {
           const { is_minting, wallet_address } = payload.new as {
             is_minting: boolean
@@ -229,28 +193,20 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
           }
           setGlobalIsMinting(is_minting)
           setMintingWallet(wallet_address)
-
-          if (!is_minting) {
-            fetchGrid()
-          }
+          if (!is_minting) fetchGrid()
         },
       )
       .subscribe()
 
-    // Set up a periodic grid refresh to ensure all clients have the latest state
     const gridRefreshInterval = setInterval(() => {
-      if (publicClient && !isMinting && !globalIsMinting) {
-        fetchGrid()
-      }
+      if (publicClient && !isMinting && !globalIsMinting) fetchGrid()
     }, 10000)
 
-    // Add event watchers for contract events
     const unwatchSquareRevealed = publicClient.watchContractEvent({
       address: GAME_MANAGER_ADDRESS,
       abi: gameManagerABI,
       eventName: "SquareRevealed",
-      onLogs: (logs) => {
-        console.log("SquareRevealed event:", logs)
+      onLogs: () => {
         fetchGrid()
         fetchPrizePool()
       },
@@ -262,7 +218,6 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
       abi: gameManagerABI,
       eventName: "Win",
       onLogs: (logs) => {
-        console.log("Win event:", logs)
         fetchGrid()
         fetchPrizePool()
         setWinAmount((prev) => {
@@ -277,8 +232,7 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
       address: GAME_MANAGER_ADDRESS,
       abi: gameManagerABI,
       eventName: "BoardReset",
-      onLogs: (logs) => {
-        console.log("BoardReset event:", logs)
+      onLogs: () => {
         fetchGrid()
         fetchPrizePool()
       },
@@ -319,23 +273,53 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
 
       const currentPrizePoolEth = formatEther(currentPrizePool)
 
-      let cost: bigint
-      try {
-        cost = (await publicClient.readContract({
-          address: GAME_MANAGER_ADDRESS,
-          abi: gameManagerABI,
-          functionName: "getRevealCost",
-          args: [address],
-        })) as bigint
-      } catch (costError) {
-        cost = BigInt("100000000000000000")
-      }
+      const cost = (await publicClient.readContract({
+        address: GAME_MANAGER_ADDRESS,
+        abi: gameManagerABI,
+        functionName: "getRevealCost",
+        args: [address],
+      })) as bigint
+
+      // Fetch nonce from contract
+      const nonce = (await publicClient.readContract({
+        address: GAME_MANAGER_ADDRESS,
+        abi: gameManagerABI,
+        functionName: "nonces",
+        args: [address],
+      })) as bigint
+
+      // Get chain ID
+      const chainId = publicClient.chain?.id
+      if (!chainId) throw new Error("Chain ID not available")
+
+      // Call Supabase Edge Function for signature, converting nonce to string
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/sign-twitter-connection`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}`,
+          },
+          body: JSON.stringify({
+            walletAddress: address,
+            chainId,
+            nonce: nonce.toString(), // Convert BigInt to string
+          }),
+        },
+      )
+
+      const { signature } = await response.json()
+      if (!signature)
+        throw new Error("Failed to get signature from Edge Function")
+
+      console.log("Signature received:", signature)
 
       const gasEstimate = await publicClient.estimateContractGas({
         address: GAME_MANAGER_ADDRESS,
         abi: gameManagerABI,
         functionName: "revealSquare",
-        args: [BigInt(index)],
+        args: [BigInt(index), signature],
         value: cost,
         account: address,
       })
@@ -344,7 +328,7 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
         address: GAME_MANAGER_ADDRESS,
         abi: gameManagerABI,
         functionName: "revealSquare",
-        args: [BigInt(index)],
+        args: [BigInt(index), signature],
         value: cost,
         gas: gasEstimate + gasEstimate / BigInt(10),
       })
@@ -378,7 +362,6 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
       setIsMinting(false)
       await updateGlobalMintingState(false)
 
-      // Force a check of the current minting state from the database
       try {
         const { data } = await supabase
           .from("minting_state")
@@ -387,7 +370,6 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
           .single()
 
         if (data?.is_minting) {
-          // If the database still shows minting as true, force it to false
           await supabase
             .from("minting_state")
             .update({
@@ -402,10 +384,29 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
     }
   }
 
-  // Memoize the combined minting state to prevent unnecessary renders
-  const combinedMintingState = useMemo(() => {
-    return isMinting || globalIsMinting
-  }, [isMinting, globalIsMinting])
+  const combinedMintingState = useMemo(
+    () => isMinting || globalIsMinting,
+    [isMinting, globalIsMinting],
+  )
+
+  const checkTwitterConnection = useCallback(async () => {
+    if (!address) {
+      setIsTwitterConnected(false)
+      return
+    }
+
+    try {
+      const { connected } = await checkTwitterAuth(address)
+      setIsTwitterConnected(connected)
+    } catch (error) {
+      console.error("Error checking Twitter connection:", error)
+      setIsTwitterConnected(false)
+    }
+  }, [address])
+
+  useEffect(() => {
+    checkTwitterConnection()
+  }, [address, checkTwitterConnection])
 
   return {
     gridState,
@@ -422,5 +423,7 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
     resetMintingState,
     showWinNotification,
     setShowWinNotification,
+    isTwitterConnected,
+    checkTwitterConnection,
   }
 }

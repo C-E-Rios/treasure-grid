@@ -1,27 +1,41 @@
-const { expect } = require("chai")
-const { ethers } = require("hardhat")
+import { expect } from "chai"
+import { ethers } from "hardhat"
 import { GameManager } from "../typechain-types"
 
 describe("GameManager", () => {
-  let gameManager: GameManager & { address: string }
+  let gameManager: GameManager
   let owner: any
   let user1: any
   let user2: any
+  let authorizedSigner: any
   const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000"
 
   beforeEach(async () => {
-    ;[owner, user1, user2] = await ethers.getSigners()
+    ;[owner, user1, user2, authorizedSigner] = await ethers.getSigners()
     const GameManager = await ethers.getContractFactory("GameManager")
-    gameManager = await GameManager.deploy()
+    gameManager = await GameManager.deploy(authorizedSigner.address)
+    await gameManager.waitForDeployment()
   })
 
-  // 1. Grid Initialization Tests
+  // Helper function to sign messages (simulating Edge Function logic)
+  async function signMessage(
+    walletAddress: string,
+    nonce: number,
+  ): Promise<string> {
+    const chainId = (await ethers.provider.getNetwork()).chainId
+    const messageHash = ethers.solidityPackedKeccak256(
+      ["address", "uint256", "uint256"],
+      [walletAddress, nonce, chainId],
+    )
+    return authorizedSigner.signMessage(ethers.getBytes(messageHash))
+  }
+
   describe("Initialization", () => {
     it("should initialize a 50-square grid correctly", async () => {
       for (let i = 0; i < 50; i++) {
         const square = await gameManager.grid(i)
         expect(square.revealed).to.be.false
-        expect(square.imageId).to.be.within(0, 9)
+        expect(square.imageId).to.be.within(0, 2) // NUM_IMAGES = 3
         expect(square.revealedBy).to.equal(ZERO_ADDRESS)
       }
     })
@@ -32,61 +46,73 @@ describe("GameManager", () => {
     })
   })
 
-  // 2. Reveal Cost Calculation Tests
   describe("Reveal Cost Calculation", () => {
     it("should set initial reveal cost to 0.1 ETH", async () => {
       const cost = await gameManager.getRevealCost(user1.address)
       expect(cost).to.equal(ethers.parseEther("0.1"))
     })
 
-    it("should increase cost by 0.01 ETH per reveal by the same user", async () => {
+    it("should increase cost by 0.01 ETH per reveal by the same user with global multiplier", async () => {
+      const cost1 = await gameManager.getRevealCost(user1.address)
       await gameManager
         .connect(user1)
-        .revealSquare(0, { value: ethers.parseEther("0.1") })
-      const cost = await gameManager.getRevealCost(user1.address)
-      expect(cost).to.equal(ethers.parseEther("0.1111"))
+        .revealSquare(0, await signMessage(user1.address, 0), { value: cost1 })
+      const cost2 = await gameManager.getRevealCost(user1.address)
+
+      const individualFactor =
+        ethers.parseEther("0.1") + ethers.parseEther("0.01") * 1n
+      const globalMultiplier = 100n + 1n * 1n // After 1 global reveal
+      const expectedCost2 = (individualFactor * globalMultiplier) / 100n
+      expect(cost2).to.equal(expectedCost2) // Should be 0.1111 ETH
     })
 
     it("should apply global multiplier based on total reveals", async () => {
+      const cost1 = await gameManager.getRevealCost(user1.address)
       await gameManager
         .connect(user1)
-        .revealSquare(0, { value: ethers.parseEther("0.1") })
-      const cost = await gameManager.getRevealCost(user2.address)
-      expect(cost).to.equal(ethers.parseEther("0.101")) // 0.1 * (1 + 0.01 * 1)
+        .revealSquare(0, await signMessage(user1.address, 0), { value: cost1 })
+      const cost2 = await gameManager.getRevealCost(user2.address)
+      expect(cost2).to.equal(ethers.parseEther("0.101")) // 0.1 * (1 + 0.01 * 1)
     })
 
     it("should reset individual cost after a win", async () => {
+      let totalCost = BigInt(0)
       for (let i = 0; i < 3; i++) {
         const cost = await gameManager.getRevealCost(user1.address)
-        await gameManager.connect(user1).revealSquare(i, { value: cost })
+        totalCost += cost
+        await gameManager
+          .connect(user1)
+          .revealSquare(i, await signMessage(user1.address, i), { value: cost })
       }
       const costBefore = await gameManager.getRevealCost(user1.address)
+      totalCost += costBefore
       const tx = await gameManager
         .connect(user1)
-        .revealSquare(3, { value: costBefore })
+        .revealSquare(3, await signMessage(user1.address, 3), {
+          value: costBefore,
+        })
       const receipt = await tx.wait()
-      if (!receipt) throw new Error("Transaction receipt is null")
 
-      if (
-        receipt.logs.some(
-          (log) => gameManager.interface.parseLog(log)?.name === "Win",
-        )
-      ) {
+      const winEvent = receipt?.logs
+        .map((log) => gameManager.interface.parseLog(log))
+        .find((log) => log?.name === "Win")
+
+      if (winEvent) {
         const newCost = await gameManager.getRevealCost(user1.address)
-        expect(newCost).to.equal(ethers.parseEther("0.1")) // Cost resets in new round
+        expect(newCost).to.equal(ethers.parseEther("0.1")) // Reset in new round
       }
     })
   })
 
-  // 3. Reveal Functionality Tests
   describe("Reveal Functionality", () => {
     it("should reveal a square and update state", async () => {
       const contractAddress = await gameManager.getAddress()
       const initialBalance = await ethers.provider.getBalance(contractAddress)
+      const cost = await gameManager.getRevealCost(user1.address)
 
       await gameManager
         .connect(user1)
-        .revealSquare(0, { value: ethers.parseEther("0.1") })
+        .revealSquare(0, await signMessage(user1.address, 0), { value: cost })
       const square = await gameManager.grid(0)
       const newBalance = await ethers.provider.getBalance(contractAddress)
 
@@ -99,21 +125,27 @@ describe("GameManager", () => {
     })
 
     it("should revert if square index is invalid", async () => {
+      const cost = await gameManager.getRevealCost(user1.address)
       await expect(
         gameManager
           .connect(user1)
-          .revealSquare(50, { value: ethers.parseEther("0.1") }),
+          .revealSquare(50, await signMessage(user1.address, 0), {
+            value: cost,
+          }),
       ).to.be.revertedWith("Invalid index")
     })
 
     it("should revert if square is already revealed", async () => {
+      const cost = await gameManager.getRevealCost(user1.address)
       await gameManager
         .connect(user1)
-        .revealSquare(0, { value: ethers.parseEther("0.1") })
+        .revealSquare(0, await signMessage(user1.address, 0), { value: cost })
       await expect(
         gameManager
           .connect(user2)
-          .revealSquare(0, { value: ethers.parseEther("0.1") }),
+          .revealSquare(0, await signMessage(user2.address, 0), {
+            value: cost,
+          }),
       ).to.be.revertedWith("Square already revealed")
     })
 
@@ -121,8 +153,20 @@ describe("GameManager", () => {
       await expect(
         gameManager
           .connect(user1)
-          .revealSquare(0, { value: ethers.parseEther("0.05") }),
+          .revealSquare(0, await signMessage(user1.address, 0), {
+            value: ethers.parseEther("0.05"),
+          }),
       ).to.be.revertedWith("Insufficient funds for reveal")
+    })
+
+    it("should revert if signature is invalid", async () => {
+      const cost = await gameManager.getRevealCost(user1.address)
+      const dummySignature = "0x" + "0".repeat(130) // 65 bytes
+      await expect(
+        gameManager
+          .connect(user1)
+          .revealSquare(0, dummySignature, { value: cost }),
+      ).to.be.revertedWith("Invalid signature")
     })
 
     it("should handle refund correctly", async () => {
@@ -130,90 +174,101 @@ describe("GameManager", () => {
       const cost = await gameManager.getRevealCost(user1.address)
       const tx = await gameManager
         .connect(user1)
-        .revealSquare(0, { value: ethers.parseEther("0.2") })
+        .revealSquare(0, await signMessage(user1.address, 0), {
+          value: ethers.parseEther("0.2"),
+        })
+
       const receipt = await tx.wait()
       if (!receipt) throw new Error("Transaction receipt is null")
-
-      const gasUsed = receipt.gasUsed
-      const txResponse = await ethers.provider.getTransaction(tx.hash) // Fetch transaction details
-      if (!txResponse) throw new Error("Transaction response is null")
-      const gasPrice = txResponse.gasPrice // Use gasPrice from the transaction
-      const gasCost = gasUsed * gasPrice
-      const newBalance = await ethers.provider.getBalance(user1.address)
-      expect(newBalance).to.equal(initialBalance - cost - gasCost) // Refunded 0.1 ETH excess
-    })
-  })
-
-  // 4. Win Condition Tests
-  describe("Win Conditions", () => {
-    it("should detect a horizontal win, transfer prize, and reset board", async () => {
-      const contractAddress = await gameManager.getAddress()
-      const initialPrizePool = await ethers.provider.getBalance(contractAddress)
-
-      // Reveal squares 0–2
-      let totalCost = BigInt(0)
-      for (let i = 0; i < 3; i++) {
-        const cost = await gameManager.getRevealCost(user1.address)
-        totalCost += cost
-        await gameManager.connect(user1).revealSquare(i, { value: cost })
-      }
-
-      const userInitialBalance = await ethers.provider.getBalance(user1.address)
-      const cost = await gameManager.getRevealCost(user1.address)
-      const tx = await gameManager
-        .connect(user1)
-        .revealSquare(3, { value: cost })
-      const receipt = await tx.wait()
-      if (!receipt) throw new Error("Transaction receipt is null")
-
       const gasUsed = receipt.gasUsed
       const txResponse = await ethers.provider.getTransaction(tx.hash)
       if (!txResponse) throw new Error("Transaction response is null")
       const gasPrice = txResponse.gasPrice
       const gasCost = gasUsed * gasPrice
 
-      const winEvent = receipt.logs
-        .map((log: any) => gameManager.interface.parseLog(log))
-        .find((log: any) => log.name === "Win")
+      const newBalance = await ethers.provider.getBalance(user1.address)
+      expect(newBalance).to.equal(initialBalance - cost - gasCost)
+    })
+  })
+
+  describe("Win Conditions", () => {
+    it("should detect a horizontal win, transfer prize, and reset board", async () => {
+      const contractAddress = await gameManager.getAddress()
+      const initialPrizePool = await ethers.provider.getBalance(contractAddress)
+
+      let totalCost = BigInt(0)
+      for (let i = 0; i < 3; i++) {
+        const cost = await gameManager.getRevealCost(user1.address)
+        totalCost += cost
+        await gameManager
+          .connect(user1)
+          .revealSquare(i, await signMessage(user1.address, i), { value: cost })
+      }
+
+      const userInitialBalance = await ethers.provider.getBalance(user1.address)
+      const cost = await gameManager.getRevealCost(user1.address)
+      totalCost += cost
+      const tx = await gameManager
+        .connect(user1)
+        .revealSquare(3, await signMessage(user1.address, 3), { value: cost })
+
+      const receipt = await tx.wait()
+      if (!receipt) throw new Error("Transaction receipt is null")
+      const gasUsed = receipt.gasUsed
+      const txResponse = await ethers.provider.getTransaction(tx.hash)
+      if (!txResponse) throw new Error("Transaction response is null")
+      const gasPrice = txResponse.gasPrice
+      const gasCost = gasUsed * gasPrice
+
+      const winEvent = receipt?.logs
+        .map((log) => gameManager.interface.parseLog(log))
+        .find((log) => log?.name === "Win")
 
       if (winEvent) {
         const prize = winEvent.args.prize
         const newBalance = await ethers.provider.getBalance(user1.address)
-        const expectedPrizePool = initialPrizePool + totalCost + cost
-        expect(prize).to.equal(expectedPrizePool) // Verify prize matches accumulated ETH
+        const expectedPrizePool = initialPrizePool + totalCost
+        expect(prize).to.equal(expectedPrizePool)
         expect(newBalance).to.equal(userInitialBalance - cost - gasCost + prize)
-        expect(await ethers.provider.getBalance(contractAddress)).to.equal(0) // Prize pool reset
-        expect(await gameManager.currentRound()).to.equal(2) // Round incremented
-        const [revealed] = await gameManager.grid(0) // Destructure tuple
-        expect(revealed).to.be.false // Full board reset
+        expect(await ethers.provider.getBalance(contractAddress)).to.equal(0)
+        expect(await gameManager.currentRound()).to.equal(2)
+        expect((await gameManager.grid(0)).revealed).to.be.false
       }
     })
 
     it("should update consecutiveReveals correctly", async () => {
       let cost = await gameManager.getRevealCost(user1.address)
-      await gameManager.connect(user1).revealSquare(0, { value: cost })
+      await gameManager
+        .connect(user1)
+        .revealSquare(0, await signMessage(user1.address, 0), { value: cost })
 
       cost = await gameManager.getRevealCost(user1.address)
-      await gameManager.connect(user1).revealSquare(1, { value: cost })
+      await gameManager
+        .connect(user1)
+        .revealSquare(1, await signMessage(user1.address, 1), { value: cost })
       expect(await gameManager.consecutiveReveals(user1.address)).to.equal(2)
 
       cost = await gameManager.getRevealCost(user2.address)
-      await gameManager.connect(user2).revealSquare(2, { value: cost })
-      expect(await gameManager.consecutiveReveals(user1.address)).to.equal(2) // Remains 2
-      expect(await gameManager.consecutiveReveals(user2.address)).to.equal(1) // User2 starts at 1
+      await gameManager
+        .connect(user2)
+        .revealSquare(2, await signMessage(user2.address, 0), { value: cost })
+      expect(await gameManager.consecutiveReveals(user1.address)).to.equal(2)
+      expect(await gameManager.consecutiveReveals(user2.address)).to.equal(1)
     })
   })
 
-  // 5. Board Reset Tests
   describe("Board Reset", () => {
     it("should reset board automatically when full without a win", async () => {
       let revealCount = 0
       for (let i = 0; i < 50; i++) {
         const user = i % 2 === 0 ? user1 : user2
+        const nonce = Math.floor(i / 2) // Adjust nonce for each user
         const cost = await gameManager.getRevealCost(user.address)
         const tx = await gameManager
           .connect(user)
-          .revealSquare(i, { value: cost })
+          .revealSquare(i, await signMessage(user.address, nonce), {
+            value: cost,
+          })
         const receipt = await tx.wait()
         revealCount++
         if (
@@ -221,61 +276,66 @@ describe("GameManager", () => {
             (log) => gameManager.interface.parseLog(log)?.name === "Win",
           )
         ) {
-          break // Stop if a win occurs
+          break
         }
       }
       if (revealCount === 50) {
-        // Only check if no win occurred
-        const square = await gameManager.grid(0)
-        expect(square.revealed).to.be.false
+        expect((await gameManager.grid(0)).revealed).to.be.false
         expect(await gameManager.globalRevealCount()).to.equal(0)
       }
     })
 
     it("should allow owner to reset board manually", async () => {
+      const cost = await gameManager.getRevealCost(user1.address)
       await gameManager
         .connect(user1)
-        .revealSquare(0, { value: ethers.parseEther("0.1") })
+        .revealSquare(0, await signMessage(user1.address, 0), { value: cost })
       await gameManager.connect(owner).adminResetBoard()
-      const square = await gameManager.grid(0)
-      expect(square.revealed).to.be.false
+      expect((await gameManager.grid(0)).revealed).to.be.false
       expect(await gameManager.globalRevealCount()).to.equal(0)
     })
   })
 
-  // 6. Event Emission Tests
   describe("Events", () => {
     it("should emit SquareRevealed event on reveal", async () => {
+      const cost = await gameManager.getRevealCost(user1.address)
       const tx = await gameManager
         .connect(user1)
-        .revealSquare(0, { value: ethers.parseEther("0.1") })
+        .revealSquare(0, await signMessage(user1.address, 0), { value: cost })
       const receipt = await tx.wait()
       const event = receipt?.logs
-        .map((log: any) => gameManager.interface.parseLog(log))
-        .find((log: any) => log.name === "SquareRevealed")
+        .map((log) => gameManager.interface.parseLog(log))
+        .find((log) => log?.name === "SquareRevealed")
 
-      expect(event?.args.index).to.equal(0)
+      expect(event?.args.index).to.equal(0n)
       expect(event?.args.revealer).to.equal(user1.address)
-      expect(event?.args.imageId).to.be.within(0, 9)
+      expect(event?.args.imageId).to.be.within(0, 2)
       expect(event?.args.cost).to.equal(ethers.parseEther("0.1"))
     })
 
     it("should emit Win event on win", async () => {
+      let totalCost = BigInt(0)
       for (let i = 0; i < 3; i++) {
         const cost = await gameManager.getRevealCost(user1.address)
-        await gameManager.connect(user1).revealSquare(i, { value: cost })
+        totalCost += cost
+        await gameManager
+          .connect(user1)
+          .revealSquare(i, await signMessage(user1.address, i), { value: cost })
       }
-      const tx = await gameManager.connect(user1).revealSquare(3, {
-        value: await gameManager.getRevealCost(user1.address),
-      })
+      const cost = await gameManager.getRevealCost(user1.address)
+      totalCost += cost
+      const tx = await gameManager
+        .connect(user1)
+        .revealSquare(3, await signMessage(user1.address, 3), { value: cost })
       const receipt = await tx.wait()
+
       const winEvent = receipt?.logs
-        .map((log: any) => gameManager.interface.parseLog(log))
-        .find((log: any) => log.name === "Win")
+        .map((log) => gameManager.interface.parseLog(log))
+        .find((log) => log?.name === "Win")
 
       if (winEvent) {
         expect(winEvent.args.winner).to.equal(user1.address)
-        expect(winEvent.args.prize).to.be.above(0)
+        expect(winEvent.args.prize).to.equal(totalCost)
         expect(winEvent.args.winningSquares.length).to.equal(3)
       }
     })
@@ -288,10 +348,11 @@ describe("GameManager", () => {
     })
   })
 
-  // 7. Security and Access Control Tests
   describe("Security and Access Control", () => {
     it("should prevent non-owner from resetting board", async () => {
-      await expect(gameManager.connect(user1).adminResetBoard()).to.be.reverted
+      await expect(
+        gameManager.connect(user1).adminResetBoard(),
+      ).to.be.revertedWith("Ownable: caller is not the owner")
     })
 
     it("should handle ether transfers correctly via receive", async () => {
@@ -314,9 +375,9 @@ describe("GameManager", () => {
         owner.address,
       )
       const tx = await gameManager.connect(owner).withdrawPrizePool()
+
       const receipt = await tx.wait()
       if (!receipt) throw new Error("Transaction receipt is null")
-
       const gasUsed = receipt.gasUsed
       const txResponse = await ethers.provider.getTransaction(tx.hash)
       if (!txResponse) throw new Error("Transaction response is null")
@@ -332,8 +393,9 @@ describe("GameManager", () => {
     })
 
     it("should prevent non-owner from withdrawing prize pool", async () => {
-      await expect(gameManager.connect(user1).withdrawPrizePool()).to.be
-        .reverted
+      await expect(
+        gameManager.connect(user1).withdrawPrizePool(),
+      ).to.be.revertedWith("Ownable: caller is not the owner")
     })
   })
 })

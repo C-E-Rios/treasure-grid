@@ -13,41 +13,20 @@ export type Database = {
         Row: {
           connected_at: string | null
           id: number
+          x_handle: string | null
           x_id: string
-          wallet_address: string | null
         }
         Insert: {
           connected_at?: string | null
           id?: number
+          x_handle?: string | null
           x_id: string
-          wallet_address?: string | null
         }
         Update: {
           connected_at?: string | null
           id?: number
+          x_handle?: string | null
           x_id?: string
-          wallet_address?: string | null
-        }
-        Relationships: []
-      }
-      minting_state: {
-        Row: {
-          id: number
-          is_minting: boolean
-          updated_at: string
-          wallet_address: string | null
-        }
-        Insert: {
-          id?: number
-          is_minting: boolean
-          updated_at?: string
-          wallet_address?: string | null
-        }
-        Update: {
-          id?: number
-          is_minting?: boolean
-          updated_at?: string
-          wallet_address?: string | null
         }
         Relationships: []
       }
@@ -69,6 +48,27 @@ export type Database = {
           score?: number
           timestamp?: string | null
           x_id?: string
+        }
+        Relationships: []
+      }
+      minting_state: {
+        Row: {
+          id: number
+          is_minting: boolean
+          updated_at: string
+          wallet_address: string | null
+        }
+        Insert: {
+          id?: number
+          is_minting?: boolean
+          updated_at?: string
+          wallet_address?: string | null
+        }
+        Update: {
+          id?: number
+          is_minting?: boolean
+          updated_at?: string
+          wallet_address?: string | null
         }
         Relationships: []
       }

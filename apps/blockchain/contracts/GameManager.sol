@@ -3,18 +3,23 @@ pragma solidity ^0.8.0;
 
 import "@openzeppelin/contracts/access/Ownable.sol";
 import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
+import "@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol";
 
 contract GameManager is Ownable, ReentrancyGuard {
+    using ECDSA for bytes32;          // For recover
+    using MessageHashUtils for bytes32; // For toEthSignedMessageHash
+
     // **Grid Constants**
-    uint256 public constant GRID_SIZE = 50;  // Total number of squares (10x5 grid)
-    uint256 public constant GRID_WIDTH = 10; // Width of the grid (number of columns)
-    uint256 public constant GRID_HEIGHT = 5; // Height of the grid (number of rows)
-    uint8 public constant NUM_IMAGES = 3;    // Number of different image types
+    uint256 public constant GRID_SIZE = 50;
+    uint256 public constant GRID_WIDTH = 10;
+    uint256 public constant GRID_HEIGHT = 5;
+    uint8 public constant NUM_IMAGES = 3;
 
     // **Pricing Constants**
-    uint256 public constant BASE_COST = 0.1 ether;              // Base cost for first reveal
-    uint256 public constant INCREASE_PER_REVEAL = 0.01 ether;  // Increase per subsequent reveal
-    uint256 public constant GLOBAL_INCREASE_NUMERATOR = 101;   // Represents 1.01x multiplier
+    uint256 public constant BASE_COST = 0.1 ether;
+    uint256 public constant INCREASE_PER_REVEAL = 0.01 ether;
+    uint256 public constant GLOBAL_INCREASE_NUMERATOR = 101;
     uint256 public constant GLOBAL_INCREASE_DENOMINATOR = 100;
 
     // **Struct Definition**
@@ -30,9 +35,11 @@ contract GameManager is Ownable, ReentrancyGuard {
     uint256 public prizePool;
     mapping(address => uint256) public consecutiveReveals;
     address public lastRevealer;
-    mapping(address => uint256) public revealsPerAddress;                  // Total reveals across all rounds
-    uint256 public currentRound = 1;                                       // Current game round
-    mapping(uint256 => mapping(address => uint256)) public revealsPerRound; // Reveals per player per round
+    mapping(address => uint256) public revealsPerAddress;
+    uint256 public currentRound = 1;
+    mapping(uint256 => mapping(address => uint256)) public revealsPerRound;
+    address public authorizedSigner;
+    mapping(address => uint256) public nonces;
 
     // **Events**
     event SquareRevealed(uint256 index, address revealer, uint8 imageId, uint256 cost);
@@ -41,7 +48,8 @@ contract GameManager is Ownable, ReentrancyGuard {
     event BoardReset();
 
     // **Constructor**
-    constructor() Ownable(msg.sender) {
+    constructor(address _authorizedSigner) Ownable(msg.sender) {
+        authorizedSigner = _authorizedSigner;
         for (uint256 i = 0; i < GRID_SIZE; i++) {
             uint8 randomImageId = uint8(
                 uint256(keccak256(abi.encodePacked(block.timestamp, i))) % NUM_IMAGES
@@ -55,32 +63,32 @@ contract GameManager is Ownable, ReentrancyGuard {
     function getRevealCost(address revealer) public view returns (uint256) {
         uint256 reveals = revealsPerRound[currentRound][revealer];
         uint256 individualFactor = reveals == 0 ? BASE_COST : BASE_COST + (INCREASE_PER_REVEAL * reveals);
-        
-        // Linear approximation: 1 + (0.01 * globalRevealCount)
         uint256 globalMultiplier = GLOBAL_INCREASE_DENOMINATOR + ((GLOBAL_INCREASE_NUMERATOR - GLOBAL_INCREASE_DENOMINATOR) * globalRevealCount);
         uint256 cost = (individualFactor * globalMultiplier) / GLOBAL_INCREASE_DENOMINATOR;
         
         return cost;
     }
 
-    // **Random Image Assignment (Internal)**
+    // **Random Image Assignment**
     function assignRandomImage(uint256 index) internal view returns (uint8) {
         uint256 random = uint256(
-            keccak256(
-                abi.encodePacked(
-                    blockhash(block.number - 1),
-                    block.timestamp,
-                    index
-                )
-            )
+            keccak256(abi.encodePacked(blockhash(block.number - 1), block.timestamp, index))
         );
         return uint8(random % NUM_IMAGES);
     }
 
-    // **Reveal Square Function (Modified to Reset Entire Board on Win)**
-    function revealSquare(uint256 index) external payable nonReentrant {
+    // **Reveal Square Function**
+    function revealSquare(uint256 index, bytes memory signature) external payable nonReentrant {
         require(index < GRID_SIZE, "Invalid index");
         require(!grid[index].revealed, "Square already revealed");
+
+        // Verify Twitter connection via signature
+        bytes32 messageHash = keccak256(abi.encodePacked(msg.sender, nonces[msg.sender], block.chainid));
+        bytes32 ethSignedMessageHash = messageHash.toEthSignedMessageHash();
+        address signer = ethSignedMessageHash.recover(signature);
+        require(signer == authorizedSigner, "Invalid signature");
+
+        nonces[msg.sender]++;
 
         uint256 cost = getRevealCost(msg.sender);
         require(msg.value >= cost, "Insufficient funds for reveal");
@@ -115,7 +123,7 @@ contract GameManager is Ownable, ReentrancyGuard {
             globalRevealCount = 0;
             (bool success, ) = payable(msg.sender).call{value: prize}("");
             require(success, "Prize transfer failed");
-            resetBoard(); // Reset entire board on win
+            resetBoard();
             emit Win(msg.sender, prize, winningSquares);
             currentRound += 1;
         } else if (boardFull) {
@@ -147,7 +155,6 @@ contract GameManager is Ownable, ReentrancyGuard {
             square.revealed = false;
             square.imageId = assignRandomImage(i);
             square.revealedBy = address(0);
-            // emit SquareReset(i, square.imageId); // Commented out for gas savings
         }
         globalRevealCount = 0;
         emit BoardReset();

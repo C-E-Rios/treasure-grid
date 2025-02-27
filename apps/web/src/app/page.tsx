@@ -2,9 +2,13 @@
 
 import React, { useEffect } from "react"
 import { useAccount } from "wagmi"
+import { useSearchParams, useRouter } from "next/navigation"
+import { toast } from "sonner"
 
 import GameGrid from "@/components/layout/grid"
 import { ConnectWallet } from "@/components/ui/connect-wallet"
+import { ConnectTwitter } from "@/components/ui/connect-twitter"
+import { TwitterStatus } from "@/components/ui/twitter-status"
 import { WinNotification } from "@/components/ui/win-notification"
 import { RevealCost } from "@/components/ui/reveal-cost"
 import { useGrid } from "@/hooks/useGrid"
@@ -18,6 +22,8 @@ const GRID_WIDTH = 10
 
 const GameBoard: React.FC = () => {
   const { address } = useAccount()
+  const searchParams = useSearchParams()
+  const router = useRouter()
 
   const {
     gridState,
@@ -34,7 +40,25 @@ const GameBoard: React.FC = () => {
     resetMintingState,
     showWinNotification,
     setShowWinNotification,
+    isTwitterConnected,
+    checkTwitterConnection,
   } = useGrid(GRID_SIZE, GRID_WIDTH)
+
+  // Handle authentication success
+  useEffect(() => {
+    const auth = searchParams.get("auth")
+    const username = searchParams.get("username")
+
+    if (auth === "success" && username) {
+      toast.success(`Twitter account @${username} connected successfully!`)
+
+      // Remove the query parameters from the URL
+      router.replace("/")
+
+      // Refresh the Twitter connection status
+      checkTwitterConnection()
+    }
+  }, [searchParams, router, checkTwitterConnection])
 
   useEffect(() => {
     fetchGrid()
@@ -46,8 +70,15 @@ const GameBoard: React.FC = () => {
       {/* Global minting overlay */}
       {isMinting && <Skeleton className="fixed inset-0 z-50 bg-transparent" />}
 
-      <ConnectWallet />
-      <h1 className="mb-8 font-bold text-3xl text-white">Treasure Grid Game</h1>
+      <div className="mb-8 flex flex-col items-center gap-4">
+        <ConnectWallet />
+        <ConnectTwitter onConnected={checkTwitterConnection} />
+      </div>
+
+      <h1 className="mb-2 font-bold text-3xl text-white">Treasure Grid Game</h1>
+      <div className="mb-6">
+        <TwitterStatus />
+      </div>
 
       <div className="mb-4 flex flex-col items-center gap-4 md:flex-row">
         <div className="text-center">
@@ -68,14 +99,26 @@ const GameBoard: React.FC = () => {
         />
       </div>
 
-      <GameGrid
-        gridState={gridState}
-        loadingGrid={loadingGrid}
-        handleSquareClick={handleSquareClick}
-        isMinting={isMinting}
-        mintingWallet={mintingWallet}
-        gridWidth={GRID_WIDTH}
-      />
+      {!address ? (
+        <div className="mb-8 rounded-lg bg-blue-900/30 p-4 text-center">
+          <p className="mb-2 text-white">Connect your wallet to play</p>
+        </div>
+      ) : !isTwitterConnected ? (
+        <div className="mb-8 rounded-lg bg-blue-900/30 p-4 text-center">
+          <p className="mb-2 text-white">
+            Connect your Twitter/X account to play
+          </p>
+        </div>
+      ) : (
+        <GameGrid
+          gridState={gridState}
+          loadingGrid={loadingGrid}
+          handleSquareClick={handleSquareClick}
+          isMinting={isMinting}
+          mintingWallet={mintingWallet}
+          gridWidth={GRID_WIDTH}
+        />
+      )}
 
       {isMinting && (
         <div className="mt-4">

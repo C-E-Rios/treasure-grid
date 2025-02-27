@@ -2,3 +2,4 @@
 /* tslint:disable */
 /* eslint-disable */
 export type { GameManager } from "./GameManager";
+export type { TestContract } from "./TestContract";

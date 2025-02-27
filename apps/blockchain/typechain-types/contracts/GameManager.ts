@@ -35,6 +35,7 @@ export interface GameManagerInterface extends Interface {
       | "INCREASE_PER_REVEAL"
       | "NUM_IMAGES"
       | "adminResetBoard"
+      | "authorizedSigner"
       | "consecutiveReveals"
       | "currentRound"
       | "getRevealCost"
@@ -42,6 +43,7 @@ export interface GameManagerInterface extends Interface {
       | "grid"
       | "isBoardFull"
       | "lastRevealer"
+      | "nonces"
       | "owner"
       | "prizePool"
       | "renounceOwnership"
@@ -92,6 +94,10 @@ export interface GameManagerInterface extends Interface {
     values?: undefined
   ): string;
   encodeFunctionData(
+    functionFragment: "authorizedSigner",
+    values?: undefined
+  ): string;
+  encodeFunctionData(
     functionFragment: "consecutiveReveals",
     values: [AddressLike]
   ): string;
@@ -116,6 +122,7 @@ export interface GameManagerInterface extends Interface {
     functionFragment: "lastRevealer",
     values?: undefined
   ): string;
+  encodeFunctionData(functionFragment: "nonces", values: [AddressLike]): string;
   encodeFunctionData(functionFragment: "owner", values?: undefined): string;
   encodeFunctionData(functionFragment: "prizePool", values?: undefined): string;
   encodeFunctionData(
@@ -124,7 +131,7 @@ export interface GameManagerInterface extends Interface {
   ): string;
   encodeFunctionData(
     functionFragment: "revealSquare",
-    values: [BigNumberish]
+    values: [BigNumberish, BytesLike]
   ): string;
   encodeFunctionData(
     functionFragment: "revealsPerAddress",
@@ -168,6 +175,10 @@ export interface GameManagerInterface extends Interface {
     data: BytesLike
   ): Result;
   decodeFunctionResult(
+    functionFragment: "authorizedSigner",
+    data: BytesLike
+  ): Result;
+  decodeFunctionResult(
     functionFragment: "consecutiveReveals",
     data: BytesLike
   ): Result;
@@ -192,6 +203,7 @@ export interface GameManagerInterface extends Interface {
     functionFragment: "lastRevealer",
     data: BytesLike
   ): Result;
+  decodeFunctionResult(functionFragment: "nonces", data: BytesLike): Result;
   decodeFunctionResult(functionFragment: "owner", data: BytesLike): Result;
   decodeFunctionResult(functionFragment: "prizePool", data: BytesLike): Result;
   decodeFunctionResult(
@@ -364,6 +376,8 @@ export interface GameManager extends BaseContract {
 
   adminResetBoard: TypedContractMethod<[], [void], "nonpayable">;
 
+  authorizedSigner: TypedContractMethod<[], [string], "view">;
+
   consecutiveReveals: TypedContractMethod<
     [arg0: AddressLike],
     [bigint],
@@ -392,13 +406,19 @@ export interface GameManager extends BaseContract {
 
   lastRevealer: TypedContractMethod<[], [string], "view">;
 
+  nonces: TypedContractMethod<[arg0: AddressLike], [bigint], "view">;
+
   owner: TypedContractMethod<[], [string], "view">;
 
   prizePool: TypedContractMethod<[], [bigint], "view">;
 
   renounceOwnership: TypedContractMethod<[], [void], "nonpayable">;
 
-  revealSquare: TypedContractMethod<[index: BigNumberish], [void], "payable">;
+  revealSquare: TypedContractMethod<
+    [index: BigNumberish, signature: BytesLike],
+    [void],
+    "payable"
+  >;
 
   revealsPerAddress: TypedContractMethod<[arg0: AddressLike], [bigint], "view">;
 
@@ -448,6 +468,9 @@ export interface GameManager extends BaseContract {
     nameOrSignature: "adminResetBoard"
   ): TypedContractMethod<[], [void], "nonpayable">;
   getFunction(
+    nameOrSignature: "authorizedSigner"
+  ): TypedContractMethod<[], [string], "view">;
+  getFunction(
     nameOrSignature: "consecutiveReveals"
   ): TypedContractMethod<[arg0: AddressLike], [bigint], "view">;
   getFunction(
@@ -479,6 +502,9 @@ export interface GameManager extends BaseContract {
     nameOrSignature: "lastRevealer"
   ): TypedContractMethod<[], [string], "view">;
   getFunction(
+    nameOrSignature: "nonces"
+  ): TypedContractMethod<[arg0: AddressLike], [bigint], "view">;
+  getFunction(
     nameOrSignature: "owner"
   ): TypedContractMethod<[], [string], "view">;
   getFunction(
@@ -489,7 +515,11 @@ export interface GameManager extends BaseContract {
   ): TypedContractMethod<[], [void], "nonpayable">;
   getFunction(
     nameOrSignature: "revealSquare"
-  ): TypedContractMethod<[index: BigNumberish], [void], "payable">;
+  ): TypedContractMethod<
+    [index: BigNumberish, signature: BytesLike],
+    [void],
+    "payable"
+  >;
   getFunction(
     nameOrSignature: "revealsPerAddress"
   ): TypedContractMethod<[arg0: AddressLike], [bigint], "view">;
