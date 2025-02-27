@@ -152,12 +152,10 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
   }, [publicClient])
 
   // Update Supabase minting state
-  const updateMintingState = async (isMinting: boolean) => {
+  const updateGlobalMintingState = async (isMinting: boolean) => {
     try {
-      // When setting minting to false, clear the wallet address
       const walletToStore = isMinting ? address : null
 
-      // First try with upsert
       const { error } = await supabase.from("minting_state").upsert(
         {
           id: 1,
@@ -170,8 +168,6 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
 
       if (error) {
         console.error("Error updating minting state with upsert:", error)
-
-        // If upsert fails, try with update
         const { error: updateError } = await supabase
           .from("minting_state")
           .update({
@@ -193,9 +189,9 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
     }
   }
 
-  // Subscribe to minting state changes
   useEffect(() => {
-    // Check initial minting state
+    if (!publicClient) return
+
     const checkMintingState = async () => {
       try {
         const { data } = await supabase
@@ -206,8 +202,6 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
 
         if (data) {
           setGlobalIsMinting(data.is_minting)
-
-          // If minting is in progress, refresh the grid to get the latest state
           if (data.is_minting && publicClient) {
             fetchGrid()
           }
@@ -219,7 +213,6 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
 
     checkMintingState()
 
-    // Subscribe to minting state changes
     const subscription = supabase
       .channel("minting_state_changes")
       .on(
@@ -237,7 +230,6 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
           setGlobalIsMinting(is_minting)
           setMintingWallet(wallet_address)
 
-          // If minting is complete, refresh the grid
           if (!is_minting) {
             fetchGrid()
           }
@@ -250,15 +242,60 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
       if (publicClient && !isMinting && !globalIsMinting) {
         fetchGrid()
       }
-    }, 10000) // Increase refresh interval from 5 to 10 seconds to reduce renders
+    }, 10000)
+
+    // Add event watchers for contract events
+    const unwatchSquareRevealed = publicClient.watchContractEvent({
+      address: GAME_MANAGER_ADDRESS,
+      abi: gameManagerABI,
+      eventName: "SquareRevealed",
+      onLogs: (logs) => {
+        console.log("SquareRevealed event:", logs)
+        fetchGrid()
+        fetchPrizePool()
+      },
+      pollingInterval: 500,
+    })
+
+    const unwatchWin = publicClient.watchContractEvent({
+      address: GAME_MANAGER_ADDRESS,
+      abi: gameManagerABI,
+      eventName: "Win",
+      onLogs: (logs) => {
+        console.log("Win event:", logs)
+        fetchGrid()
+        fetchPrizePool()
+        setWinAmount((prev) => {
+          setShowWinNotification(true)
+          return prev
+        })
+      },
+      pollingInterval: 500,
+    })
+
+    const unwatchBoardReset = publicClient.watchContractEvent({
+      address: GAME_MANAGER_ADDRESS,
+      abi: gameManagerABI,
+      eventName: "BoardReset",
+      onLogs: (logs) => {
+        console.log("BoardReset event:", logs)
+        fetchGrid()
+        fetchPrizePool()
+      },
+      pollingInterval: 500,
+    })
 
     return () => {
       subscription.unsubscribe()
       clearInterval(gridRefreshInterval)
-      // Reset minting state when component unmounts
       resetMintingState()
+      unwatchSquareRevealed()
+      unwatchWin()
+      unwatchBoardReset()
     }
-  }, [fetchGrid, resetMintingState])
+  }, [fetchGrid, resetMintingState, publicClient])
+
+  const [showWinNotification, setShowWinNotification] = useState(false)
 
   const handleSquareClick = async (index: number) => {
     if (!walletClient || !publicClient || !address) return
@@ -268,7 +305,6 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
       return
     }
 
-    // Don't allow clicking if global minting is in progress
     if (globalIsMinting) {
       console.log("Another player is currently minting")
       return
@@ -313,8 +349,8 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
         gas: gasEstimate + gasEstimate / BigInt(10),
       })
 
-      setIsMinting(true) // Set local minting state after transaction starts
-      await updateMintingState(true) // Update global minting state after transaction starts
+      setIsMinting(true)
+      await updateGlobalMintingState(true)
 
       await publicClient.waitForTransactionReceipt({ hash: tx })
 
@@ -339,9 +375,8 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
     } catch (error) {
       console.error("Error revealing square:", error)
     } finally {
-      // Ensure minting states are reset regardless of success or failure
       setIsMinting(false)
-      await updateMintingState(false)
+      await updateGlobalMintingState(false)
 
       // Force a check of the current minting state from the database
       try {
@@ -385,5 +420,7 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
     fetchGrid,
     fetchPrizePool,
     resetMintingState,
+    showWinNotification,
+    setShowWinNotification,
   }
 }

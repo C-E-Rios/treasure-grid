@@ -7,7 +7,7 @@ const hyperliquid_testnet = {
   name: "Hyperliquid Testnet",
   rpcUrls: {
     default: {
-      http: ["https://api.hyperliquid-testnet.xyz/evm"],
+      http: ["https://api.hyperliquid-testnet.xyz"],
     },
   },
   nativeCurrency: {
@@ -27,19 +27,19 @@ const hyperliquid_testnet = {
 const config = createConfig(
   getDefaultConfig({
     // Your dApps chains
-    chains: [hyperliquid_testnet],
+    chains: [sepolia],
     transports: {
       // RPC URL for each chain
       // [mainnet.id]: http(
       //   `https://eth-mainnet.g.alchemy.com/v2/${process.env.NEXT_PUBLIC_ALCHEMY_ID}`,
       // ),
-      // [sepolia.id]: http(
-      //   "https://eth-sepolia.g.alchemy.com/v2/8UfAx1vheOTclES_YaMIKdj4m22FuTm3",
-      // ),
+      [sepolia.id]: http(
+        "https://eth-sepolia.g.alchemy.com/v2/8UfAx1vheOTclES_YaMIKdj4m22FuTm3",
+      ),
       // [hardhat.id]: http("http://localhost:8545", {
       //   batch: false, // Disable batching for Hardhat
       // }),
-      [hyperliquid_testnet.id]: http("https://api.hyperliquid-testnet.xyz/evm"),
+      // [hyperliquid_testnet.id]: http("https://api.hyperliquid-testnet.xyz"),
     },
 
     // Required API Keys
