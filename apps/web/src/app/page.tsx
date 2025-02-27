@@ -1,10 +1,7 @@
 "use client"
 
-import React, { useState, useEffect } from "react"
-import { createClient } from "@supabase/supabase-js"
+import React, { useEffect } from "react"
 import { useAccount } from "wagmi"
-import { createPublicClient, http, webSocket } from "viem"
-import { hardhat, sepolia } from "viem/chains"
 
 import GameGrid from "@/components/layout/grid"
 import { ConnectWallet } from "@/components/ui/connect-wallet"
@@ -13,27 +10,8 @@ import { RevealCost } from "@/components/ui/reveal-cost"
 import { useGrid } from "@/hooks/useGrid"
 import { GAME_MANAGER_ADDRESS } from "@/lib/constants"
 import { gameManagerABI } from "@/lib/contractABI"
-import { Database } from "@/types/supabase"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Button } from "@/components/ui/button"
-
-const supabase = createClient<Database>(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-  {
-    auth: { persistSession: true, autoRefreshToken: true },
-    realtime: {
-      params: { eventsPerSecond: 10 },
-    },
-  },
-)
-
-const wsClient = createPublicClient({
-  chain: sepolia,
-  transport: webSocket(
-    "wss://eth-sepolia.g.alchemy.com/v2/8UfAx1vheOTclES_YaMIKdj4m22FuTm3",
-  ),
-})
 
 const GRID_SIZE = 50
 const GRID_WIDTH = 10
@@ -61,26 +39,6 @@ const GameBoard: React.FC = () => {
   useEffect(() => {
     fetchGrid()
     fetchPrizePool()
-
-    const intervalId = setInterval(() => {
-      fetchPrizePool()
-    }, 10000)
-
-    return () => {
-      const removeUserSession = async () => {
-        const { data } = await supabase.auth.getUser()
-        const user = data?.user
-        if (user?.id) {
-          const { error } = await supabase
-            .from("active_sessions")
-            .delete()
-            .eq("x_id", user.id)
-          if (error) console.error("Error removing session:", error.message)
-        }
-      }
-      removeUserSession()
-      clearInterval(intervalId)
-    }
   }, [fetchGrid, fetchPrizePool, address])
 
   return (
