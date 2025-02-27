@@ -37,10 +37,6 @@ declare module "hardhat/types/runtime" {
       name: "GameManager",
       signerOrOptions?: ethers.Signer | FactoryOptions
     ): Promise<Contracts.GameManager__factory>;
-    getContractFactory(
-      name: "TestContract",
-      signerOrOptions?: ethers.Signer | FactoryOptions
-    ): Promise<Contracts.TestContract__factory>;
 
     getContractAt(
       name: "Ownable",
@@ -72,11 +68,6 @@ declare module "hardhat/types/runtime" {
       address: string | ethers.Addressable,
       signer?: ethers.Signer
     ): Promise<Contracts.GameManager>;
-    getContractAt(
-      name: "TestContract",
-      address: string | ethers.Addressable,
-      signer?: ethers.Signer
-    ): Promise<Contracts.TestContract>;
 
     deployContract(
       name: "Ownable",
@@ -102,10 +93,6 @@ declare module "hardhat/types/runtime" {
       name: "GameManager",
       signerOrOptions?: ethers.Signer | DeployContractOptions
     ): Promise<Contracts.GameManager>;
-    deployContract(
-      name: "TestContract",
-      signerOrOptions?: ethers.Signer | DeployContractOptions
-    ): Promise<Contracts.TestContract>;
 
     deployContract(
       name: "Ownable",
@@ -137,11 +124,6 @@ declare module "hardhat/types/runtime" {
       args: any[],
       signerOrOptions?: ethers.Signer | DeployContractOptions
     ): Promise<Contracts.GameManager>;
-    deployContract(
-      name: "TestContract",
-      args: any[],
-      signerOrOptions?: ethers.Signer | DeployContractOptions
-    ): Promise<Contracts.TestContract>;
 
     // default types
     getContractFactory(

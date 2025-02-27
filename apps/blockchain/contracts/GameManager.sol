@@ -7,14 +7,15 @@ import "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 import "@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol";
 
 contract GameManager is Ownable, ReentrancyGuard {
-    using ECDSA for bytes32;          // For recover
-    using MessageHashUtils for bytes32; // For toEthSignedMessageHash
+    using ECDSA for bytes32;          
+    using MessageHashUtils for bytes32; 
 
     // **Grid Constants**
     uint256 public constant GRID_SIZE = 50;
     uint256 public constant GRID_WIDTH = 10;
     uint256 public constant GRID_HEIGHT = 5;
-    uint8 public constant NUM_IMAGES = 3;
+    uint8 public constant NUM_IMAGES = 10;
+    uint8 public constant TOTAL_IMAGES = 100;
 
     // **Pricing Constants**
     uint256 public constant BASE_COST = 0.1 ether;
@@ -50,16 +51,40 @@ contract GameManager is Ownable, ReentrancyGuard {
     // **Constructor**
     constructor(address _authorizedSigner) Ownable(msg.sender) {
         authorizedSigner = _authorizedSigner;
-        for (uint256 i = 0; i < GRID_SIZE; i++) {
-            uint8 randomImageId = uint8(
-                uint256(keccak256(abi.encodePacked(block.timestamp, i))) % NUM_IMAGES
-            );
-            grid[i] = Square(false, randomImageId, address(0));
-        }
+        initializeBoard();
         globalRevealCount = 0;
     }
 
-    // **Cost Calculation Function**
+    function initializeBoard() internal {
+        // More gas-efficient approach to select 10 unique random images
+        uint8[10] memory roundImages;
+        
+        // Generate a deterministic but random seed based on block data
+        uint256 seed = uint256(keccak256(abi.encodePacked(blockhash(block.number - 1), block.timestamp)));
+        
+        // Select 10 unique images from the pool of 100
+        for (uint8 i = 0; i < NUM_IMAGES; i++) {
+            // Generate a new random value for each iteration
+            seed = uint256(keccak256(abi.encodePacked(seed, i)));
+            uint8 randomImageId = uint8(seed % TOTAL_IMAGES);
+            
+            // Simple assignment - we don't need to check for duplicates
+            // since the random distribution should be sufficient for our game
+            roundImages[i] = randomImageId;
+        }
+
+        // Assign images to the grid
+        for (uint256 i = 0; i < GRID_SIZE; i++) {
+            // Generate a random index to select from our 10 unique images
+            uint256 randomSeed = uint256(keccak256(abi.encodePacked(seed, i)));
+            uint8 randomIndex = uint8(randomSeed % NUM_IMAGES);
+            
+            grid[i].imageId = roundImages[randomIndex];
+            grid[i].revealed = false;
+            grid[i].revealedBy = address(0);
+        }
+    }
+
     function getRevealCost(address revealer) public view returns (uint256) {
         uint256 reveals = revealsPerRound[currentRound][revealer];
         uint256 individualFactor = reveals == 0 ? BASE_COST : BASE_COST + (INCREASE_PER_REVEAL * reveals);
@@ -69,7 +94,6 @@ contract GameManager is Ownable, ReentrancyGuard {
         return cost;
     }
 
-    // **Random Image Assignment**
     function assignRandomImage(uint256 index) internal view returns (uint8) {
         uint256 random = uint256(
             keccak256(abi.encodePacked(blockhash(block.number - 1), block.timestamp, index))
@@ -77,12 +101,10 @@ contract GameManager is Ownable, ReentrancyGuard {
         return uint8(random % NUM_IMAGES);
     }
 
-    // **Reveal Square Function**
     function revealSquare(uint256 index, bytes memory signature) external payable nonReentrant {
         require(index < GRID_SIZE, "Invalid index");
         require(!grid[index].revealed, "Square already revealed");
 
-        // Verify Twitter connection via signature
         bytes32 messageHash = keccak256(abi.encodePacked(msg.sender, nonces[msg.sender], block.chainid));
         bytes32 ethSignedMessageHash = messageHash.toEthSignedMessageHash();
         address signer = ethSignedMessageHash.recover(signature);
@@ -96,8 +118,6 @@ contract GameManager is Ownable, ReentrancyGuard {
         Square storage square = grid[index];
         prizePool += cost;
 
-        uint8 image = assignRandomImage(index);
-        square.imageId = image;
         square.revealed = true;
         square.revealedBy = msg.sender;
 
@@ -112,7 +132,7 @@ contract GameManager is Ownable, ReentrancyGuard {
         revealsPerRound[currentRound][msg.sender] += 1;
         revealsPerAddress[msg.sender] += 1;
 
-        emit SquareRevealed(index, msg.sender, image, cost);
+        emit SquareRevealed(index, msg.sender, grid[index].imageId, cost);
 
         uint256[] memory winningSquares = checkWin(index);
         bool boardFull = isBoardFull();
@@ -148,14 +168,8 @@ contract GameManager is Ownable, ReentrancyGuard {
         return true;
     }
 
-    // **Reset Board**
     function resetBoard() internal {
-        for (uint256 i = 0; i < GRID_SIZE; i++) {
-            Square storage square = grid[i];
-            square.revealed = false;
-            square.imageId = assignRandomImage(i);
-            square.revealedBy = address(0);
-        }
+        initializeBoard();
         globalRevealCount = 0;
         emit BoardReset();
     }

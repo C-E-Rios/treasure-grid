@@ -35,7 +35,7 @@ describe("GameManager", () => {
       for (let i = 0; i < 50; i++) {
         const square = await gameManager.grid(i)
         expect(square.revealed).to.be.false
-        expect(square.imageId).to.be.within(0, 2) // NUM_IMAGES = 3
+        expect(square.imageId).to.be.within(0, 99) // Updated to 0-99
         expect(square.revealedBy).to.equal(ZERO_ADDRESS)
       }
     })
@@ -110,9 +110,14 @@ describe("GameManager", () => {
       const initialBalance = await ethers.provider.getBalance(contractAddress)
       const cost = await gameManager.getRevealCost(user1.address)
 
-      await gameManager
+      const tx = await gameManager
         .connect(user1)
         .revealSquare(0, await signMessage(user1.address, 0), { value: cost })
+      const receipt = await tx.wait()
+      const event = receipt?.logs
+        .map((log) => gameManager.interface.parseLog(log))
+        .find((log) => log?.name === "SquareRevealed")
+
       const square = await gameManager.grid(0)
       const newBalance = await ethers.provider.getBalance(contractAddress)
 
@@ -122,6 +127,7 @@ describe("GameManager", () => {
       expect(await gameManager.revealsPerAddress(user1.address)).to.equal(1)
       expect(await gameManager.consecutiveReveals(user1.address)).to.equal(1)
       expect(await gameManager.lastRevealer()).to.equal(user1.address)
+      expect(event?.args.imageId).to.equal(square.imageId) // Added check for pre-assigned imageId
     })
 
     it("should revert if square index is invalid", async () => {
@@ -309,7 +315,7 @@ describe("GameManager", () => {
 
       expect(event?.args.index).to.equal(0n)
       expect(event?.args.revealer).to.equal(user1.address)
-      expect(event?.args.imageId).to.be.within(0, 2)
+      expect(event?.args.imageId).to.be.within(0, 99) // Updated to 0-99
       expect(event?.args.cost).to.equal(ethers.parseEther("0.1"))
     })
 

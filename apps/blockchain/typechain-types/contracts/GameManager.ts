@@ -34,6 +34,7 @@ export interface GameManagerInterface extends Interface {
       | "GRID_WIDTH"
       | "INCREASE_PER_REVEAL"
       | "NUM_IMAGES"
+      | "TOTAL_IMAGES"
       | "adminResetBoard"
       | "authorizedSigner"
       | "consecutiveReveals"
@@ -87,6 +88,10 @@ export interface GameManagerInterface extends Interface {
   ): string;
   encodeFunctionData(
     functionFragment: "NUM_IMAGES",
+    values?: undefined
+  ): string;
+  encodeFunctionData(
+    functionFragment: "TOTAL_IMAGES",
     values?: undefined
   ): string;
   encodeFunctionData(
@@ -170,6 +175,10 @@ export interface GameManagerInterface extends Interface {
     data: BytesLike
   ): Result;
   decodeFunctionResult(functionFragment: "NUM_IMAGES", data: BytesLike): Result;
+  decodeFunctionResult(
+    functionFragment: "TOTAL_IMAGES",
+    data: BytesLike
+  ): Result;
   decodeFunctionResult(
     functionFragment: "adminResetBoard",
     data: BytesLike
@@ -374,6 +383,8 @@ export interface GameManager extends BaseContract {
 
   NUM_IMAGES: TypedContractMethod<[], [bigint], "view">;
 
+  TOTAL_IMAGES: TypedContractMethod<[], [bigint], "view">;
+
   adminResetBoard: TypedContractMethod<[], [void], "nonpayable">;
 
   authorizedSigner: TypedContractMethod<[], [string], "view">;
@@ -463,6 +474,9 @@ export interface GameManager extends BaseContract {
   ): TypedContractMethod<[], [bigint], "view">;
   getFunction(
     nameOrSignature: "NUM_IMAGES"
+  ): TypedContractMethod<[], [bigint], "view">;
+  getFunction(
+    nameOrSignature: "TOTAL_IMAGES"
   ): TypedContractMethod<[], [bigint], "view">;
   getFunction(
     nameOrSignature: "adminResetBoard"

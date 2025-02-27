@@ -2,4 +2,3 @@
 /* tslint:disable */
 /* eslint-disable */
 export { GameManager__factory } from "./GameManager__factory";
-export { TestContract__factory } from "./TestContract__factory";

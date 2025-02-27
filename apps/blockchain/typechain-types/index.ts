@@ -18,5 +18,3 @@ export type { Strings } from "./@openzeppelin/contracts/utils/Strings";
 export { Strings__factory } from "./factories/@openzeppelin/contracts/utils/Strings__factory";
 export type { GameManager } from "./contracts/GameManager";
 export { GameManager__factory } from "./factories/contracts/GameManager__factory";
-export type { TestContract } from "./contracts/TestContract";
-export { TestContract__factory } from "./factories/contracts/TestContract__factory";
