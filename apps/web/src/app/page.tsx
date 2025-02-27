@@ -42,6 +42,7 @@ const GameBoard: React.FC = () => {
     setShowWinNotification,
     isTwitterConnected,
     checkTwitterConnection,
+    isUserAllowed,
   } = useGrid(GRID_SIZE)
 
   // Handle authentication success
@@ -67,7 +68,6 @@ const GameBoard: React.FC = () => {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-gray-900 p-4">
-      {/* Global minting overlay */}
       {isMinting && <Skeleton className="fixed inset-0 z-50 bg-transparent" />}
 
       <div className="mb-8 flex flex-col items-center gap-4">
@@ -99,17 +99,29 @@ const GameBoard: React.FC = () => {
         />
       </div>
 
-      {!address ? (
+      {!address && (
         <div className="mb-8 rounded-lg bg-blue-900/30 p-4 text-center">
           <p className="mb-2 text-white">Connect your wallet to play</p>
         </div>
-      ) : !isTwitterConnected ? (
+      )}
+
+      {address && !isTwitterConnected && (
         <div className="mb-8 rounded-lg bg-blue-900/30 p-4 text-center">
           <p className="mb-2 text-white">
             Connect your Twitter/X account to play
           </p>
         </div>
-      ) : (
+      )}
+
+      {address && isTwitterConnected && !isUserAllowed && (
+        <div className="mb-8 rounded-lg bg-blue-900/30 p-4 text-center">
+          <p className="mb-2 text-white">
+            You are not allowed to play this game
+          </p>
+        </div>
+      )}
+
+      {address && isTwitterConnected && isUserAllowed && (
         <GameGrid
           gridState={gridState}
           loadingGrid={loadingGrid}

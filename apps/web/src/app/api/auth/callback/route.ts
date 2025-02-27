@@ -1,9 +1,9 @@
-// callback/route.ts
 import { NextRequest, NextResponse } from "next/server"
 import {
   getTwitterAccessToken,
   getTwitterProfile,
   storeTwitterConnection,
+  isTwitterAccountAllowed,
 } from "@/lib/twitter-auth"
 
 export async function GET(request: NextRequest) {
@@ -12,36 +12,23 @@ export async function GET(request: NextRequest) {
     const code = searchParams.get("code")
     const state = searchParams.get("state")
 
-    console.log("OAuth callback received:", {
-      code: code?.substring(0, 10) + "...",
-      state,
-    })
-
     if (!code || !state) {
-      console.log("Missing required parameters:", { code, state })
       return NextResponse.redirect(
         new URL("/auth-error?error=missing_params", request.url),
       )
     }
 
     const stateParts = state.split(":")
-    console.log("State parts:", stateParts)
 
     const walletAddress = stateParts.length > 1 ? stateParts[1] : null
     if (!walletAddress) {
-      console.log("Invalid state format, no wallet address found")
       return NextResponse.redirect(
         new URL("/auth-error?error=invalid_state", request.url),
       )
     }
 
-    // Verify state against cookie
     const storedState = request.cookies.get("twitter_oauth_state")?.value
     if (storedState !== stateParts[0]) {
-      console.log("State mismatch:", {
-        storedState,
-        receivedState: stateParts[0],
-      })
       return NextResponse.redirect(
         new URL("/auth-error?error=invalid_state", request.url),
       )
@@ -49,25 +36,26 @@ export async function GET(request: NextRequest) {
 
     const codeVerifier = request.cookies.get("twitter_code_verifier")?.value
     if (!codeVerifier) {
-      console.log("Missing code verifier")
       return NextResponse.redirect(
         new URL("/auth-error?error=missing_verifier", request.url),
       )
     }
 
-    console.log("Exchanging code for access token...")
     const tokenData = await getTwitterAccessToken(code, codeVerifier)
-    console.log("Token received, getting user profile...")
-
     const profile = await getTwitterProfile(tokenData.access_token)
-    console.log("Profile received:", {
-      id: profile.id,
-      username: profile.username,
-    })
+    const isAllowed = isTwitterAccountAllowed(profile)
+    await storeTwitterConnection(
+      walletAddress,
+      profile.id,
+      profile.username,
+      isAllowed,
+    )
 
-    console.log("Storing connection for wallet:", walletAddress)
-    await storeTwitterConnection(walletAddress, profile.id, profile.username)
-    console.log("Connection stored successfully")
+    if (!isAllowed) {
+      return NextResponse.redirect(
+        new URL("/auth-error?error=account_not_allowed", request.url),
+      )
+    }
 
     return NextResponse.redirect(
       new URL(`/?auth=success&username=${profile.username}`, request.url),

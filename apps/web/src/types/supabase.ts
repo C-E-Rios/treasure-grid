@@ -15,18 +15,21 @@ export type Database = {
           id: number
           x_handle: string | null
           x_id: string
+          is_allowed: boolean
         }
         Insert: {
           connected_at?: string | null
           id?: number
           x_handle?: string | null
           x_id: string
+          is_allowed: boolean
         }
         Update: {
           connected_at?: string | null
           id?: number
           x_handle?: string | null
           x_id?: string
+          is_allowed?: boolean
         }
         Relationships: []
       }

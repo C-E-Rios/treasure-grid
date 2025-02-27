@@ -43,6 +43,7 @@ export function useGrid(gridSize: number) {
   const [costRefreshTrigger, setCostRefreshTrigger] = useState(0)
   const [mintingWallet, setMintingWallet] = useState<string | null>(null)
   const [isTwitterConnected, setIsTwitterConnected] = useState(false)
+  const [isUserAllowed, setIsUserAllowed] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [showWinNotification, setShowWinNotification] = useState(false)
 
@@ -304,8 +305,9 @@ export function useGrid(gridSize: number) {
       return
     }
     try {
-      const { connected } = await checkTwitterAuth(address)
+      const { connected, isAllowed } = await checkTwitterAuth(address)
       setIsTwitterConnected(connected)
+      setIsUserAllowed(isAllowed ?? false)
     } catch (error) {
       console.error("Error checking Twitter connection:", error)
       setIsTwitterConnected(false)
@@ -429,6 +431,7 @@ export function useGrid(gridSize: number) {
     showWinNotification,
     setShowWinNotification,
     isTwitterConnected,
+    isUserAllowed,
     checkTwitterConnection,
     error,
   }

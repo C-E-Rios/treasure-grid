@@ -6,7 +6,7 @@ import {
   getMysteryIcon,
 } from "@/components/layout/image-mapping"
 import { Skeleton } from "@/components/ui/skeleton"
-import { cn } from "@/lib/utils"
+
 import { useAccount } from "wagmi"
 
 // Define the Square type locally

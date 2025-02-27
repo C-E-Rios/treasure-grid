@@ -1,4 +1,3 @@
-// twitter/route.ts
 import { NextRequest, NextResponse } from "next/server"
 import { generateState, getTwitterAuthUrl } from "@/lib/twitter-auth"
 

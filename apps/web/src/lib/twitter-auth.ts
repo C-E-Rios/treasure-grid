@@ -1,9 +1,15 @@
-// lib/twitter-auth.ts
 import { createClient } from "@supabase/supabase-js"
 import { Database } from "@/types/supabase"
 import crypto from "node:crypto"
 
-// Initialize Supabase client
+export type TwitterProfile = {
+  id: string
+  username: string
+  name: string
+  created_at: string
+  followers_count: number
+}
+
 const supabase = createClient<Database>(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -12,23 +18,19 @@ const supabase = createClient<Database>(
   },
 )
 
-// Twitter OAuth configuration
 const TWITTER_CLIENT_ID = process.env.TWITTER_CLIENT_ID!
 const TWITTER_CLIENT_SECRET = process.env.TWITTER_CLIENT_SECRET!
 const TWITTER_CALLBACK_URL = process.env.TWITTER_CALLBACK_URL!
 const TWITTER_SCOPES = process.env.TWITTER_SCOPES!
 
-// Generate a random state string for OAuth security
 export function generateState(): string {
   return crypto.randomBytes(32).toString("hex")
 }
 
-// Generate a random code verifier for PKCE
 function generateCodeVerifier(): string {
-  return crypto.randomBytes(32).toString("hex") // 64 characters, meets PKCE length requirements
+  return crypto.randomBytes(32).toString("hex")
 }
 
-// Generate a code challenge from the verifier using S256
 function generateCodeChallenge(verifier: string): string {
   return crypto
     .createHash("sha256")
@@ -36,10 +38,9 @@ function generateCodeChallenge(verifier: string): string {
     .digest("base64")
     .replace(/\+/g, "-")
     .replace(/\//g, "_")
-    .replace(/=/g, "") // Base64url encoding
+    .replace(/=/g, "")
 }
 
-// Generate the Twitter OAuth URL
 export function getTwitterAuthUrl(
   state: string,
   walletAddress: string,
@@ -57,8 +58,6 @@ export function getTwitterAuthUrl(
     code_challenge_method: "S256",
   })
 
-  // Store codeVerifier in a cookie or session for later use
-  // For simplicity, we'll return it with the URL here
   console.log("Auth URL params:", {
     client_id: TWITTER_CLIENT_ID,
     redirect_uri: TWITTER_CALLBACK_URL,
@@ -69,7 +68,6 @@ export function getTwitterAuthUrl(
   return `https://twitter.com/i/oauth2/authorize?${params.toString()}&code_verifier=${encodeURIComponent(codeVerifier)}`
 }
 
-// Exchange the authorization code for an access token
 export async function getTwitterAccessToken(
   code: string,
   codeVerifier: string,
@@ -103,7 +101,7 @@ export async function getTwitterAccessToken(
       method: "POST",
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
-        Authorization: `Basic ${authHeader}`, // Add Basic Auth
+        Authorization: `Basic ${authHeader}`,
         "User-Agent": "TreasureGridApp/1.0",
       },
       body: params.toString(),
@@ -142,12 +140,9 @@ export async function getTwitterAccessToken(
   }
 }
 
-// Get the user's Twitter profile
-export async function getTwitterProfile(accessToken: string): Promise<{
-  id: string
-  username: string
-  name: string
-}> {
+export async function getTwitterProfile(
+  accessToken: string,
+): Promise<TwitterProfile> {
   try {
     console.log(
       "Fetching Twitter profile with token:",
@@ -155,12 +150,11 @@ export async function getTwitterProfile(accessToken: string): Promise<{
     )
 
     const response = await fetch(
-      "https://api.twitter.com/2/users/me?user.fields=id,name,username",
+      "https://api.twitter.com/2/users/me?user.fields=id,name,username,created_at,public_metrics",
       {
-        method: "GET", // Explicitly set for clarity
+        method: "GET",
         headers: {
           Authorization: `Bearer ${accessToken}`,
-          // Remove unnecessary headers
         },
       },
     )
@@ -197,24 +191,46 @@ export async function getTwitterProfile(accessToken: string): Promise<{
       throw new Error("Twitter API returned invalid profile data")
     }
 
-    return responseData.data
+    return {
+      id: responseData.data.id,
+      username: responseData.data.username,
+      name: responseData.data.name,
+      created_at: responseData.data.created_at,
+      followers_count: responseData.data.public_metrics.followers_count,
+    }
   } catch (error) {
     console.error("Profile request failed:", error)
     throw error
   }
 }
 
-// Store the Twitter connection in Supabase
+export function isTwitterAccountAllowed(profile: TwitterProfile): boolean {
+  const creationDate = new Date(profile.created_at)
+  const followerCount = profile.followers_count
+
+  const thresholdDate = new Date(
+    process.env.TWITTER_CREATION_DATE_THRESHOLD || "2023-01-01",
+  )
+  const minFollowers = Number.parseInt(
+    process.env.TWITTER_MIN_FOLLOWERS || "100",
+    10,
+  )
+
+  return creationDate < thresholdDate && followerCount >= minFollowers
+}
+
 export async function storeTwitterConnection(
   walletAddress: string,
   twitterId: string,
   twitterUsername: string,
+  isAllowed: boolean,
 ): Promise<void> {
   const { error } = await supabase.from("active_sessions").upsert({
-    wallet_address: walletAddress, // Matches wallet_address column
-    x_handle: twitterUsername, // Matches x_handle column
-    x_id: twitterId, // Matches x_id column
+    wallet_address: walletAddress,
+    x_handle: twitterUsername,
+    x_id: twitterId,
     connected_at: new Date().toISOString(),
+    is_allowed: isAllowed,
   })
 
   if (error) {
@@ -226,28 +242,35 @@ export async function storeTwitterConnection(
     walletAddress,
     x_id: twitterId,
     x_handle: twitterUsername,
+    is_allowed: isAllowed,
   })
 }
 
-// Check if a wallet has a connected Twitter account
-export async function checkTwitterConnection(
-  walletAddress: string,
-): Promise<{ connected: boolean; username?: string }> {
+export async function checkTwitterConnection(walletAddress: string): Promise<{
+  connected: boolean
+  isAllowed?: boolean
+  username?: string | null
+}> {
   try {
     const { data, error } = await supabase
       .from("active_sessions")
-      .select("x_handle") // Use x_handle for username
+      .select("x_handle, is_allowed")
       .eq("wallet_address", walletAddress)
-      .single()
+      .maybeSingle()
 
     if (error) {
       console.error("Supabase query error:", error)
       return { connected: false }
     }
 
+    if (!data) {
+      return { connected: false }
+    }
+
     return {
-      connected: Boolean(data?.x_handle),
-      username: data?.x_handle || undefined,
+      connected: true,
+      isAllowed: data.is_allowed,
+      username: data.x_handle,
     }
   } catch (error) {
     console.error("Error checking Twitter connection:", error)
@@ -255,7 +278,6 @@ export async function checkTwitterConnection(
   }
 }
 
-// Disconnect a Twitter account
 export async function disconnectTwitter(
   walletAddress: string,
 ): Promise<boolean> {
