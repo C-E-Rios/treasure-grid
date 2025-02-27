@@ -42,7 +42,7 @@ const GameBoard: React.FC = () => {
     setShowWinNotification,
     isTwitterConnected,
     checkTwitterConnection,
-  } = useGrid(GRID_SIZE, GRID_WIDTH)
+  } = useGrid(GRID_SIZE)
 
   // Handle authentication success
   useEffect(() => {

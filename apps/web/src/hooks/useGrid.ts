@@ -6,8 +6,13 @@ import { GAME_MANAGER_ADDRESS, ZERO_ADDRESS } from "@/lib/constants"
 import { createClient } from "@supabase/supabase-js"
 import { Database } from "@/types/supabase"
 import { checkTwitterConnection as checkTwitterAuth } from "@/lib/twitter-auth"
+import { Square } from "@/types/grid"
+import { isEqual } from "lodash"
+import { useDebouncedCallback } from "use-debounce"
+import { Abi } from "viem"
 
-// Initialize Supabase client
+const CONTRACT_POLL_INTERVAL = 10000
+
 const supabase = createClient<Database>(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -17,37 +22,33 @@ const supabase = createClient<Database>(
   },
 )
 
-export interface Square {
-  revealed: boolean
-  imageId: number
-  revealedBy: string
-}
-
-export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
+export function useGrid(gridSize: number) {
   const { address } = useAccount()
   const publicClient = usePublicClient()
   const { data: walletClient } = useWalletClient()
 
-  const [gridState, setGridState] = useState<Square[]>(
-    Array(GRID_SIZE).fill({
+  const [gridState, setGridState] = useState<Square[]>(() =>
+    Array.from({ length: gridSize }, () => ({
       revealed: false,
       imageId: 0,
       revealedBy: ZERO_ADDRESS,
-    }),
+    })),
   )
   const [loadingGrid, setLoadingGrid] = useState(false)
-  const [isMinting, setIsMinting] = useState(false)
-  const [globalIsMinting, setGlobalIsMinting] = useState(false)
+  const [isLocalMinting, setIsLocalMinting] = useState(false)
+  const [isGlobalMinting, setIsGlobalMinting] = useState(false)
   const [prizePool, setPrizePool] = useState<string>("")
   const [isBoardFull, setIsBoardFull] = useState<boolean>(false)
   const [winAmount, setWinAmount] = useState<string>("0")
   const [costRefreshTrigger, setCostRefreshTrigger] = useState(0)
   const [mintingWallet, setMintingWallet] = useState<string | null>(null)
   const [isTwitterConnected, setIsTwitterConnected] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [showWinNotification, setShowWinNotification] = useState(false)
 
   const resetMintingState = useCallback(async () => {
-    setIsMinting(false)
-    setGlobalIsMinting(false)
+    setIsLocalMinting(false)
+    setIsGlobalMinting(false)
     try {
       await supabase
         .from("minting_state")
@@ -66,78 +67,65 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
     if (!publicClient) return
 
     try {
-      const gridPromises = Array.from({ length: GRID_SIZE }, (_, i) =>
-        publicClient.readContract({
-          address: GAME_MANAGER_ADDRESS,
-          abi: gameManagerABI,
+      const result = await publicClient.multicall({
+        contracts: Array.from({ length: gridSize }, (_, i) => ({
+          address: GAME_MANAGER_ADDRESS as `0x${string}`,
+          abi: gameManagerABI as Abi,
           functionName: "grid",
           args: [i],
-        }),
-      )
+        })),
+      })
 
-      const results = await Promise.all(gridPromises)
-      const newGrid = results.map((result: any, index) => {
-        if (Array.isArray(result)) {
-          return {
-            revealed: Boolean(result[0]),
-            imageId: Number(result[1]),
-            revealedBy: result[2],
-          }
-        } else if (result && typeof result === "object") {
-          return {
-            revealed: Boolean(result.revealed),
-            imageId: Number(result.imageId),
-            revealedBy: result.revealedBy,
-          }
+      const newGrid = result.map((res) => {
+        if (res.status === "success") {
+          const [revealed, imageId, revealedBy] = res.result as [
+            boolean,
+            number,
+            string,
+          ]
+          return { revealed, imageId, revealedBy }
         }
-        return (
-          gridState[index] || {
-            revealed: false,
-            imageId: 0,
-            revealedBy: ZERO_ADDRESS,
-          }
-        )
+        return { revealed: false, imageId: 0, revealedBy: ZERO_ADDRESS }
       })
 
-      const hasChanged = newGrid.some((square, index) => {
-        const currentSquare = gridState[index]
-        return (
-          square.revealed !== currentSquare.revealed ||
-          square.imageId !== currentSquare.imageId ||
-          square.revealedBy !== currentSquare.revealedBy
-        )
-      })
-
-      if (hasChanged) setGridState(newGrid)
+      if (!isEqual(newGrid, gridState)) {
+        setGridState(newGrid)
+      }
     } catch (error) {
       console.error("Error fetching grid:", error)
     } finally {
       setLoadingGrid(false)
     }
-  }, [publicClient, GRID_SIZE, gridState])
+  }, [publicClient, gridSize, gridState])
 
   const fetchPrizePool = useCallback(async () => {
     if (!publicClient) return
 
     try {
-      const prize = (await publicClient.readContract({
-        address: GAME_MANAGER_ADDRESS,
-        abi: gameManagerABI,
-        functionName: "prizePool",
-      })) as bigint
+      const results = await publicClient.multicall({
+        contracts: [
+          {
+            address: GAME_MANAGER_ADDRESS as `0x${string}`,
+            abi: gameManagerABI as Abi,
+            functionName: "prizePool",
+          },
+          {
+            address: GAME_MANAGER_ADDRESS as `0x${string}`,
+            abi: gameManagerABI as Abi,
+            functionName: "isBoardFull",
+          },
+        ],
+      })
 
-      const prizeInEth = formatEther(prize)
-      setPrizePool(prizeInEth)
-
-      const boardFull = (await publicClient.readContract({
-        address: GAME_MANAGER_ADDRESS,
-        abi: gameManagerABI,
-        functionName: "isBoardFull",
-      })) as boolean
-
-      setIsBoardFull(boardFull)
+      const [prizeResult, boardFullResult] = results
+      if (prizeResult.status === "success") {
+        setPrizePool(formatEther(prizeResult.result as bigint))
+      }
+      if (boardFullResult.status === "success") {
+        setIsBoardFull(boardFullResult.result as boolean)
+      }
     } catch (error) {
-      console.error("Error fetching prize pool:", error)
+      console.error("Error fetching prize pool data:", error)
     }
   }, [publicClient])
 
@@ -153,187 +141,111 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
         },
         { onConflict: "id" },
       )
-
       if (error) throw error
     } catch (error) {
       console.error("Error updating minting state:", error)
     }
   }
 
-  useEffect(() => {
-    if (!publicClient) return
+  const validateSquareClick = (index: number) => {
+    if (gridState[index]?.revealed) throw new Error("Square already revealed")
+    if (isGlobalMinting) throw new Error("Another player is minting")
+  }
 
-    const checkMintingState = async () => {
-      try {
-        const { data } = await supabase
-          .from("minting_state")
-          .select("is_minting, wallet_address")
-          .eq("id", 1)
-          .single()
-        if (data) {
-          setGlobalIsMinting(data.is_minting)
-          if (data.is_minting) fetchGrid()
-        }
-      } catch (error) {
-        console.error("Error fetching initial minting state:", error)
-      }
-    }
-
-    checkMintingState()
-
-    const subscription = supabase
-      .channel("minting_state_changes")
-      .on(
-        "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "minting_state" },
-        (payload) => {
-          const { is_minting, wallet_address } = payload.new as {
-            is_minting: boolean
-            wallet_address: string | null
-          }
-          setGlobalIsMinting(is_minting)
-          setMintingWallet(wallet_address)
-          if (!is_minting) fetchGrid()
-        },
-      )
-      .subscribe()
-
-    const gridRefreshInterval = setInterval(() => {
-      if (publicClient && !isMinting && !globalIsMinting) fetchGrid()
-    }, 10000)
-
-    const unwatchSquareRevealed = publicClient.watchContractEvent({
-      address: GAME_MANAGER_ADDRESS,
-      abi: gameManagerABI,
-      eventName: "SquareRevealed",
-      onLogs: () => {
-        fetchGrid()
-        fetchPrizePool()
-      },
-      pollingInterval: 500,
-    })
-
-    const unwatchWin = publicClient.watchContractEvent({
-      address: GAME_MANAGER_ADDRESS,
-      abi: gameManagerABI,
-      eventName: "Win",
-      onLogs: (logs) => {
-        fetchGrid()
-        fetchPrizePool()
-        setWinAmount((prev) => {
-          setShowWinNotification(true)
-          return prev
-        })
-      },
-      pollingInterval: 500,
-    })
-
-    const unwatchBoardReset = publicClient.watchContractEvent({
-      address: GAME_MANAGER_ADDRESS,
-      abi: gameManagerABI,
-      eventName: "BoardReset",
-      onLogs: () => {
-        fetchGrid()
-        fetchPrizePool()
-      },
-      pollingInterval: 500,
-    })
-
-    return () => {
-      subscription.unsubscribe()
-      clearInterval(gridRefreshInterval)
-      resetMintingState()
-      unwatchSquareRevealed()
-      unwatchWin()
-      unwatchBoardReset()
-    }
-  }, [fetchGrid, resetMintingState, publicClient])
-
-  const [showWinNotification, setShowWinNotification] = useState(false)
-
-  const handleSquareClick = async (index: number) => {
-    if (!walletClient || !publicClient || !address) return
-
-    if (gridState[index]?.revealed) {
-      console.log("Square already revealed")
-      return
-    }
-
-    if (globalIsMinting) {
-      console.log("Another player is currently minting")
-      return
-    }
-
-    try {
-      const currentPrizePool = (await publicClient.readContract({
-        address: GAME_MANAGER_ADDRESS,
-        abi: gameManagerABI,
-        functionName: "prizePool",
-      })) as bigint
-
-      const currentPrizePoolEth = formatEther(currentPrizePool)
-
-      const cost = (await publicClient.readContract({
+  const fetchRevealRequirements = async (address: string) => {
+    const [cost, nonce, prizePool] = await Promise.all([
+      publicClient?.readContract({
         address: GAME_MANAGER_ADDRESS,
         abi: gameManagerABI,
         functionName: "getRevealCost",
         args: [address],
-      })) as bigint
-
-      // Fetch nonce from contract
-      const nonce = (await publicClient.readContract({
+      }) as Promise<bigint>,
+      publicClient?.readContract({
         address: GAME_MANAGER_ADDRESS,
         abi: gameManagerABI,
         functionName: "nonces",
         args: [address],
-      })) as bigint
+      }) as Promise<bigint>,
+      publicClient?.readContract({
+        address: GAME_MANAGER_ADDRESS,
+        abi: gameManagerABI,
+        functionName: "prizePool",
+      }) as Promise<bigint>,
+    ])
+    return { cost, nonce, prizePool }
+  }
 
-      // Get chain ID
+  const fetchSignature = async (
+    address: string,
+    nonce: bigint,
+    chainId: number,
+  ) => {
+    const response = await fetch(
+      `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/sign-twitter-connection`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}`,
+        },
+        body: JSON.stringify({
+          walletAddress: address,
+          chainId,
+          nonce: nonce.toString(),
+        }),
+      },
+    )
+    if (!response.ok) throw new Error("Failed to fetch signature")
+    const { signature } = await response.json()
+    if (!signature) throw new Error("Signature missing")
+    return signature as string
+  }
+
+  const executeRevealTransaction = async (
+    index: number,
+    cost: bigint,
+    signature: string,
+  ) => {
+    const gasEstimate = await publicClient?.estimateContractGas({
+      address: GAME_MANAGER_ADDRESS,
+      abi: gameManagerABI,
+      functionName: "revealSquare",
+      args: [BigInt(index), signature],
+      value: cost,
+      account: address,
+    })
+
+    if (!gasEstimate) throw new Error("Gas estimate not available")
+
+    return walletClient!.writeContract({
+      address: GAME_MANAGER_ADDRESS,
+      abi: gameManagerABI,
+      functionName: "revealSquare",
+      args: [BigInt(index), signature],
+      value: cost,
+      gas: gasEstimate + (gasEstimate ?? BigInt(0)) / BigInt(10),
+    })
+  }
+
+  const handleSquareClick = async (index: number) => {
+    if (!walletClient || !publicClient || !address) return
+
+    try {
+      validateSquareClick(index)
+      const { cost, nonce, prizePool } = await fetchRevealRequirements(address)
+      const currentPrizePoolEth = formatEther(prizePool as bigint)
+
       const chainId = publicClient.chain?.id
       if (!chainId) throw new Error("Chain ID not available")
 
-      // Call Supabase Edge Function for signature, converting nonce to string
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/sign-twitter-connection`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}`,
-          },
-          body: JSON.stringify({
-            walletAddress: address,
-            chainId,
-            nonce: nonce.toString(), // Convert BigInt to string
-          }),
-        },
+      const signature = await fetchSignature(address, nonce as bigint, chainId)
+      const tx = await executeRevealTransaction(
+        index,
+        cost as bigint,
+        signature,
       )
 
-      const { signature } = await response.json()
-      if (!signature)
-        throw new Error("Failed to get signature from Edge Function")
-
-      console.log("Signature received:", signature)
-
-      const gasEstimate = await publicClient.estimateContractGas({
-        address: GAME_MANAGER_ADDRESS,
-        abi: gameManagerABI,
-        functionName: "revealSquare",
-        args: [BigInt(index), signature],
-        value: cost,
-        account: address,
-      })
-
-      const tx = await walletClient.writeContract({
-        address: GAME_MANAGER_ADDRESS,
-        abi: gameManagerABI,
-        functionName: "revealSquare",
-        args: [BigInt(index), signature],
-        value: cost,
-        gas: gasEstimate + gasEstimate / BigInt(10),
-      })
-
-      setIsMinting(true)
+      setIsLocalMinting(true)
       await updateGlobalMintingState(true)
 
       await publicClient.waitForTransactionReceipt({ hash: tx })
@@ -348,18 +260,21 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
         abi: gameManagerABI,
         functionName: "prizePool",
       })) as bigint
-
       const newPrizePoolEth = formatEther(newPrizePool)
 
-      if (currentPrizePool > BigInt(0) && newPrizePool === BigInt(0)) {
+      if (prizePool > BigInt(0) && newPrizePool === BigInt(0)) {
         setWinAmount(currentPrizePoolEth)
+        setShowWinNotification(true)
       }
 
       setPrizePool(newPrizePoolEth)
     } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "An unexpected error occurred"
+      setError(message)
       console.error("Error revealing square:", error)
     } finally {
-      setIsMinting(false)
+      setIsLocalMinting(false)
       await updateGlobalMintingState(false)
 
       try {
@@ -368,7 +283,6 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
           .select("is_minting")
           .eq("id", 1)
           .single()
-
         if (data?.is_minting) {
           await supabase
             .from("minting_state")
@@ -384,17 +298,11 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
     }
   }
 
-  const combinedMintingState = useMemo(
-    () => isMinting || globalIsMinting,
-    [isMinting, globalIsMinting],
-  )
-
-  const checkTwitterConnection = useCallback(async () => {
+  const checkTwitterConnection = useDebouncedCallback(async () => {
     if (!address) {
       setIsTwitterConnected(false)
       return
     }
-
     try {
       const { connected } = await checkTwitterAuth(address)
       setIsTwitterConnected(connected)
@@ -402,7 +310,104 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
       console.error("Error checking Twitter connection:", error)
       setIsTwitterConnected(false)
     }
-  }, [address])
+  }, 300)
+
+  const combinedMintingState = useMemo(
+    () => isLocalMinting || isGlobalMinting,
+    [isLocalMinting, isGlobalMinting],
+  )
+
+  useEffect(() => {
+    if (!publicClient) return
+
+    const checkMintingState = async () => {
+      try {
+        const { data } = await supabase
+          .from("minting_state")
+          .select("is_minting, wallet_address")
+          .eq("id", 1)
+          .single()
+        if (data) {
+          setIsGlobalMinting(data.is_minting)
+          setMintingWallet(data.wallet_address)
+          if (data.is_minting) fetchGrid()
+        }
+      } catch (error) {
+        console.error("Error fetching initial minting state:", error)
+      }
+    }
+    checkMintingState()
+
+    const subscription = supabase
+      .channel("minting_state_changes")
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "minting_state" },
+        (payload) => {
+          const { is_minting, wallet_address } = payload.new as {
+            is_minting: boolean
+            wallet_address: string | null
+          }
+          setIsGlobalMinting(is_minting)
+          setMintingWallet(wallet_address)
+          if (!is_minting) fetchGrid()
+        },
+      )
+      .subscribe()
+
+    const gridRefreshInterval = setInterval(() => {
+      if (publicClient && !isLocalMinting && !isGlobalMinting) fetchGrid()
+    }, 10000)
+
+    const unwatchSquareRevealed = publicClient.watchContractEvent({
+      address: GAME_MANAGER_ADDRESS,
+      abi: gameManagerABI,
+      eventName: "SquareRevealed",
+      onLogs: () => {
+        fetchGrid()
+        fetchPrizePool()
+      },
+      pollingInterval: CONTRACT_POLL_INTERVAL,
+    })
+
+    const unwatchWin = publicClient.watchContractEvent({
+      address: GAME_MANAGER_ADDRESS,
+      abi: gameManagerABI,
+      eventName: "Win",
+      onLogs: () => {
+        fetchGrid()
+        fetchPrizePool()
+        setShowWinNotification(true)
+      },
+      pollingInterval: CONTRACT_POLL_INTERVAL,
+    })
+
+    const unwatchBoardReset = publicClient.watchContractEvent({
+      address: GAME_MANAGER_ADDRESS,
+      abi: gameManagerABI,
+      eventName: "BoardReset",
+      onLogs: () => {
+        fetchGrid()
+        fetchPrizePool()
+      },
+      pollingInterval: CONTRACT_POLL_INTERVAL,
+    })
+
+    return () => {
+      subscription.unsubscribe()
+      clearInterval(gridRefreshInterval)
+      unwatchSquareRevealed()
+      unwatchWin()
+      unwatchBoardReset()
+    }
+  }, [
+    publicClient,
+    fetchGrid,
+    fetchPrizePool,
+    resetMintingState,
+    isLocalMinting,
+    isGlobalMinting,
+  ])
 
   useEffect(() => {
     checkTwitterConnection()
@@ -425,5 +430,6 @@ export function useGrid(GRID_SIZE: number, GRID_WIDTH: number) {
     setShowWinNotification,
     isTwitterConnected,
     checkTwitterConnection,
+    error,
   }
 }
