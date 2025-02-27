@@ -34,6 +34,9 @@ export function useGrid(gridSize: number) {
       revealedBy: ZERO_ADDRESS,
     })),
   )
+  const [pendingRevealIndex, setPendingRevealIndex] = useState<number | null>(
+    null,
+  )
   const [loadingGrid, setLoadingGrid] = useState(false)
   const [isLocalMinting, setIsLocalMinting] = useState(false)
   const [isGlobalMinting, setIsGlobalMinting] = useState(false)
@@ -232,6 +235,10 @@ export function useGrid(gridSize: number) {
     if (!walletClient || !publicClient || !address) return
 
     try {
+      // Start the animation immediately by setting the pending index
+      setPendingRevealIndex(index)
+
+      // Existing validation and transaction logic
       validateSquareClick(index)
       const { cost, nonce, prizePool } = await fetchRevealRequirements(address)
       const currentPrizePoolEth = formatEther(prizePool as bigint)
@@ -275,9 +282,11 @@ export function useGrid(gridSize: number) {
       setError(message)
       console.error("Error revealing square:", error)
     } finally {
+      // Reset minting states
       setIsLocalMinting(false)
       await updateGlobalMintingState(false)
 
+      // Reset Supabase minting state if necessary
       try {
         const { data } = await supabase
           .from("minting_state")
@@ -296,6 +305,9 @@ export function useGrid(gridSize: number) {
       } catch (dbError) {
         console.error("Error checking minting state:", dbError)
       }
+
+      // Stop the animation by clearing the pending index
+      setPendingRevealIndex(null)
     }
   }
 
@@ -419,6 +431,7 @@ export function useGrid(gridSize: number) {
     gridState,
     loadingGrid,
     handleSquareClick,
+    pendingRevealIndex,
     isMinting: combinedMintingState,
     mintingWallet,
     winAmount,

@@ -150,13 +150,13 @@ export const MysteryIcon: React.FC<SVGIconProps> = ({
     height={size}
     className={className}
   >
-    <rect width="100" height="100" fill="#f0f0f0" />
+    <rect width="100" height="100" fill="none" />
     <text
       x="50"
       y="65"
       fontSize="60"
       textAnchor="middle"
-      fill="#a0a0a0"
+      fill="#412791"
       fontWeight="bold"
     >
       ?
@@ -177,8 +177,8 @@ export const DefaultIcon: React.FC<SVGIconProps & { id: number }> = ({
     height={size}
     className={className}
   >
-    <rect width="100" height="100" fill="#e6e6fa" opacity="0.3" />
-    <circle cx="50" cy="50" r="30" fill="#9370db" />
+    <rect width="100" height="100" fill="none" opacity="0" />
+    <circle cx="50" cy="50" r="30" fill="none" />
     <text
       x="50"
       y="60"

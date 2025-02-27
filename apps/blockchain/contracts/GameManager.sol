@@ -11,15 +11,15 @@ contract GameManager is Ownable, ReentrancyGuard {
     using MessageHashUtils for bytes32; 
 
     // **Grid Constants**
-    uint256 public constant GRID_SIZE = 50;
-    uint256 public constant GRID_WIDTH = 10;
-    uint256 public constant GRID_HEIGHT = 5;
-    uint8 public constant NUM_IMAGES = 10;
+    uint256 public constant GRID_SIZE = 36;
+    uint256 public constant GRID_WIDTH = 6;
+    uint256 public constant GRID_HEIGHT = 6;
+    uint8 public constant NUM_IMAGES = 2;
     uint8 public constant TOTAL_IMAGES = 100;
 
     // **Pricing Constants**
-    uint256 public constant BASE_COST = 0.1 ether;
-    uint256 public constant INCREASE_PER_REVEAL = 0.01 ether;
+    uint256 public constant BASE_COST = 0.01 ether;
+    uint256 public constant INCREASE_PER_REVEAL = 0.001 ether;
     uint256 public constant GLOBAL_INCREASE_NUMERATOR = 101;
     uint256 public constant GLOBAL_INCREASE_DENOMINATOR = 100;
 

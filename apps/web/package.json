@@ -55,6 +55,7 @@
     "connectkit": "^1.8.2",
     "date-fns": "^4.1.0",
     "embla-carousel-react": "^8.5.2",
+    "framer-motion": "^12.4.7",
     "hono": "^4",
     "input-otp": "^1.4.2",
     "lodash": "^4.17.21",
@@ -71,7 +72,6 @@
     "recharts": "^2.15.1",
     "sonner": "^2.0.1",
     "tailwind-merge": "^3.0.1",
-    "tailwindcss-animate": "^1.0.7",
     "use-debounce": "^10.0.4",
     "usehooks-ts": "^3.1.1",
     "vaul": "^1.1.2",
@@ -81,13 +81,15 @@
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
-    "@tailwindcss/postcss": "^4",
+    "@tailwindcss/postcss": "^4.0.9",
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "autoprefixer": "^10.4.20",
     "eslint": "^9.20.0",
     "supabase": "^2.15.8",
-    "tailwindcss": "^4",
+    "tailwindcss": "^4.0.9",
+    "tailwindcss-animate": "^1.0.7",
     "typescript": "^5"
   }
 }
