@@ -32,11 +32,11 @@ export function TwitterStatus() {
       try {
         const { data } = await supabase
           .from("active_sessions")
-          .select("x_id")
+          .select("x_handle")
           .eq("wallet_address", address)
           .single()
 
-        setTwitterHandle(data?.x_id || null)
+        setTwitterHandle(data?.x_handle || null)
       } catch (error) {
         console.error("Error fetching Twitter handle:", error)
         setTwitterHandle(null)

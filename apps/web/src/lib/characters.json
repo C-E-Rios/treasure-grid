@@ -1,0 +1,602 @@
+[
+  {
+    "name": "Ben Zhou",
+    "username": "benbybit",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1100932506193260544.jpg",
+    "twitter_user_url": "https://x.com/benbybit"
+  },
+  {
+    "name": "aixbt",
+    "username": "aixbt_agent",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1852674305517342720.jpg",
+    "twitter_user_url": "https://x.com/aixbt_agent"
+  },
+  {
+    "name": "vitalik.eth",
+    "username": "VitalikButerin",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/295218901.jpg",
+    "twitter_user_url": "https://x.com/VitalikButerin"
+  },
+  {
+    "name": "mert | helius.dev",
+    "username": "0xMert_",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1309886201944473600.jpg",
+    "twitter_user_url": "https://x.com/0xMert_"
+  },
+  {
+    "name": "IcoBeast.eth🦇🔊",
+    "username": "beast_ico",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1499585375534206980.jpg",
+    "twitter_user_url": "https://x.com/beast_ico"
+  },
+  {
+    "name": "BREAD | ∑:",
+    "username": "0xBreadguy",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1453661470869360643.jpg",
+    "twitter_user_url": "https://x.com/0xBreadguy"
+  },
+  {
+    "name": "CZ 🔶 BNB",
+    "username": "cz_binance",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/902926941413453824.jpg",
+    "twitter_user_url": "https://x.com/cz_binance"
+  },
+  {
+    "name": "Brian Armstrong",
+    "username": "brian_armstrong",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/14379660.jpg",
+    "twitter_user_url": "https://x.com/brian_armstrong"
+  },
+  {
+    "name": "Yu Hu 🌊",
+    "username": "Punk9277",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/950486928784228352.jpg",
+    "twitter_user_url": "https://x.com/Punk9277"
+  },
+  {
+    "name": "wale.moca 🐳",
+    "username": "waleswoosh",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1501997405755088900.jpg",
+    "twitter_user_url": "https://x.com/waleswoosh"
+  },
+  {
+    "name": "Beanie",
+    "username": "beaniemaxi",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1351139954525696005.jpg",
+    "twitter_user_url": "https://x.com/beaniemaxi"
+  },
+  {
+    "name": "TylerD 🧙‍♂️",
+    "username": "Tyler_Did_It",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/40134343.jpg",
+    "twitter_user_url": "https://x.com/Tyler_Did_It"
+  },
+  {
+    "name": "smolting (wassie, verse)",
+    "username": "inversebrah",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1051852534518824960.jpg",
+    "twitter_user_url": "https://x.com/inversebrah"
+  },
+  {
+    "name": "david phelps",
+    "username": "divine_economy",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1379448557711818759.jpg",
+    "twitter_user_url": "https://x.com/divine_economy"
+  },
+  {
+    "name": "Ansem 🧸💸",
+    "username": "blknoiz06",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/973261472.jpg",
+    "twitter_user_url": "https://x.com/blknoiz06"
+  },
+  {
+    "name": "0xngmi",
+    "username": "0xngmi",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1373304198448709632.jpg",
+    "twitter_user_url": "https://x.com/0xngmi"
+  },
+  {
+    "name": "sassal.eth/acc 🦇🔊",
+    "username": "sassal0x",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/313724502.jpg",
+    "twitter_user_url": "https://x.com/sassal0x"
+  },
+  {
+    "name": "jesse.base.eth",
+    "username": "jessepollak",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/18876842.jpg",
+    "twitter_user_url": "https://x.com/jessepollak"
+  },
+  {
+    "name": "Andy",
+    "username": "ayyyeandy",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1046811588752285699.jpg",
+    "twitter_user_url": "https://x.com/ayyyeandy"
+  },
+  {
+    "name": "Conor",
+    "username": "jconorgrogan",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/493351331.jpg",
+    "twitter_user_url": "https://x.com/jconorgrogan"
+  },
+  {
+    "name": "Stats",
+    "username": "punk9059",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1449164448321605632.jpg",
+    "twitter_user_url": "https://x.com/punk9059"
+  },
+  {
+    "name": "Fede’s intern 🥊",
+    "username": "fede_intern",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1634677972979310594.jpg",
+    "twitter_user_url": "https://x.com/fede_intern"
+  },
+  {
+    "name": "Yuyue 🚢💹🧲",
+    "username": "yuyue_chris",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1490949502261665792.jpg",
+    "twitter_user_url": "https://x.com/yuyue_chris"
+  },
+  {
+    "name": "Miles Deutscher",
+    "username": "milesdeutscher",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1530033576.jpg",
+    "twitter_user_url": "https://x.com/milesdeutscher"
+  },
+  {
+    "name": "Ash Crypto",
+    "username": "Ashcryptoreal",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/3185716686.jpg",
+    "twitter_user_url": "https://x.com/Ashcryptoreal"
+  },
+  {
+    "name": "nic carter",
+    "username": "nic__carter",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/420308365.jpg",
+    "twitter_user_url": "https://x.com/nic__carter"
+  },
+  {
+    "name": "jill gunter ☕",
+    "username": "jillrgunter",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/169312819.jpg",
+    "twitter_user_url": "https://x.com/jillrgunter"
+  },
+  {
+    "name": "Jon Charbonneau 🇺🇸",
+    "username": "jon_charb",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1484537340412452868.jpg",
+    "twitter_user_url": "https://x.com/jon_charb"
+  },
+  {
+    "name": "Georgios Konstantopoulos",
+    "username": "gakonst",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/804029200315334656.jpg",
+    "twitter_user_url": "https://x.com/gakonst"
+  },
+  {
+    "name": "Peter / ‘pet3rpan’",
+    "username": "pet3rpan_",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1001171600.jpg",
+    "twitter_user_url": "https://x.com/pet3rpan_"
+  },
+  {
+    "name": "Evanss6",
+    "username": "Evan_ss6",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/279828819.jpg",
+    "twitter_user_url": "https://x.com/Evan_ss6"
+  },
+  {
+    "name": "Steven Goldfeder",
+    "username": "sgoldfed",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/915609529.jpg",
+    "twitter_user_url": "https://x.com/sgoldfed"
+  },
+  {
+    "name": "karbon 🐺🦊",
+    "username": "basedkarbon",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1249193324461916161.jpg",
+    "twitter_user_url": "https://x.com/basedkarbon"
+  },
+  {
+    "name": "Andre Cronje",
+    "username": "AndreCronjeTech",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/905395394.jpg",
+    "twitter_user_url": "https://x.com/AndreCronjeTech"
+  },
+  {
+    "name": "_gabrielShapir0",
+    "username": "lex_node",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/954015928924057601.jpg",
+    "twitter_user_url": "https://x.com/lex_node"
+  },
+  {
+    "name": "Easy",
+    "username": "EasyEatsBodega",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1423097842034528257.jpg",
+    "twitter_user_url": "https://x.com/EasyEatsBodega"
+  },
+  {
+    "name": "ultra",
+    "username": "0x_ultra",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/924134809.jpg",
+    "twitter_user_url": "https://x.com/0x_ultra"
+  },
+  {
+    "name": "Michael Saylor⚡️",
+    "username": "saylor",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/244647486.jpg",
+    "twitter_user_url": "https://x.com/saylor"
+  },
+  {
+    "name": "Wazz",
+    "username": "WazzCrypto",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/869659857590288384.jpg",
+    "twitter_user_url": "https://x.com/WazzCrypto"
+  },
+  {
+    "name": "DCF GOD",
+    "username": "dcfgod",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1350996311777161219.jpg",
+    "twitter_user_url": "https://x.com/dcfgod"
+  },
+  {
+    "name": "qw",
+    "username": "QwQiao",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/712457848874086400.jpg",
+    "twitter_user_url": "https://x.com/QwQiao"
+  },
+  {
+    "name": "alon",
+    "username": "a1lon9",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1470958472409792515.jpg",
+    "twitter_user_url": "https://x.com/a1lon9"
+  },
+  {
+    "name": "R🐮",
+    "username": "Ren_gmi",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1598884914.jpg",
+    "twitter_user_url": "https://x.com/Ren_gmi"
+  },
+  {
+    "name": "toly 🇺🇸",
+    "username": "aeyakovenko",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/2327407569.jpg",
+    "twitter_user_url": "https://x.com/aeyakovenko"
+  },
+  {
+    "name": "ZachXBT",
+    "username": "zachxbt",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/3012852462.jpg",
+    "twitter_user_url": "https://x.com/zachxbt"
+  },
+  {
+    "name": "venture artist",
+    "username": "0xBalloonLover",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1525263344168341504.jpg",
+    "twitter_user_url": "https://x.com/0xBalloonLover"
+  },
+  {
+    "name": "Stani.eth",
+    "username": "StaniKulechov",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/952921795316912133.jpg",
+    "twitter_user_url": "https://x.com/StaniKulechov"
+  },
+  {
+    "name": "DCinvestor",
+    "username": "iamDCinvestor",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/956670268596015105.jpg",
+    "twitter_user_url": "https://x.com/iamDCinvestor"
+  },
+  {
+    "name": "Simon",
+    "username": "sjdedic",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1600230048572792846.jpg",
+    "twitter_user_url": "https://x.com/sjdedic"
+  },
+  {
+    "name": "Zack Voell",
+    "username": "zackvoell",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/2373682811.jpg",
+    "twitter_user_url": "https://x.com/zackvoell"
+  },
+  {
+    "name": "DonAlt",
+    "username": "CryptoDonAlt",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/878219545785372673.jpg",
+    "twitter_user_url": "https://x.com/CryptoDonAlt"
+  },
+  {
+    "name": "Crypto Rover",
+    "username": "rovercrc",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1353384573435056128.jpg",
+    "twitter_user_url": "https://x.com/rovercrc"
+  },
+  {
+    "name": "Mike Dudas",
+    "username": "mdudas",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/7184612.jpg",
+    "twitter_user_url": "https://x.com/mdudas"
+  },
+  {
+    "name": "Laura Shin",
+    "username": "laurashin",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/26377478.jpg",
+    "twitter_user_url": "https://x.com/laurashin"
+  },
+  {
+    "name": "cygaar",
+    "username": "0xCygaar",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1287576585353039872.jpg",
+    "twitter_user_url": "https://x.com/0xCygaar"
+  },
+  {
+    "name": "s4mmy",
+    "username": "S4mmyEth",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/223921570.jpg",
+    "twitter_user_url": "https://x.com/S4mmyEth"
+  },
+  {
+    "name": "Jeff Park",
+    "username": "dgt10011",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/27568547.jpg",
+    "twitter_user_url": "https://x.com/dgt10011"
+  },
+  {
+    "name": "Chris Burniske",
+    "username": "cburniske",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/710463119886262272.jpg",
+    "twitter_user_url": "https://x.com/cburniske"
+  },
+  {
+    "name": "Hayden Adams 🦄",
+    "username": "haydenzadams",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/702654540387127296.jpg",
+    "twitter_user_url": "https://x.com/haydenzadams"
+  },
+  {
+    "name": "Eleanor Terrett",
+    "username": "EleanorTerrett",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/4182894076.jpg",
+    "twitter_user_url": "https://x.com/EleanorTerrett"
+  },
+  {
+    "name": "🐧 Pentoshi",
+    "username": "Pentosh1",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1138993163706753029.jpg",
+    "twitter_user_url": "https://x.com/Pentosh1"
+  },
+  {
+    "name": "7213 | Ejaaz",
+    "username": "cryptopunk7213",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1025381906173583361.jpg",
+    "twitter_user_url": "https://x.com/cryptopunk7213"
+  },
+  {
+    "name": "Mippo 🟪",
+    "username": "MikeIppolito_",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/869684062067322880.jpg",
+    "twitter_user_url": "https://x.com/MikeIppolito_"
+  },
+  {
+    "name": "Vance Spencer",
+    "username": "pythianism",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/887851445982068737.jpg",
+    "twitter_user_url": "https://x.com/pythianism"
+  },
+  {
+    "name": "Pierre Rochard",
+    "username": "BitcoinPierre",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1467491136851873802.jpg",
+    "twitter_user_url": "https://x.com/BitcoinPierre"
+  },
+  {
+    "name": "RunnerXBT",
+    "username": "RunnerXBT",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/5705402.jpg",
+    "twitter_user_url": "https://x.com/RunnerXBT"
+  },
+  {
+    "name": "rasmr",
+    "username": "rasmr_eth",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/423164349.jpg",
+    "twitter_user_url": "https://x.com/rasmr_eth"
+  },
+  {
+    "name": "mary.hl",
+    "username": "howdymerry",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/965308219743789056.jpg",
+    "twitter_user_url": "https://x.com/howdymerry"
+  },
+  {
+    "name": "ElonMoney",
+    "username": "0xelonmoney",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1554827123491082241.jpg",
+    "twitter_user_url": "https://x.com/0xelonmoney"
+  },
+  {
+    "name": "scooter",
+    "username": "imperooterxbt",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1262818098035462144.jpg",
+    "twitter_user_url": "https://x.com/imperooterxbt"
+  },
+  {
+    "name": "Legendary",
+    "username": "legendarygainz_",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/574598857.jpg",
+    "twitter_user_url": "https://x.com/legendarygainz_"
+  },
+  {
+    "name": "artchick.eth/acc 🔥👠",
+    "username": "digitalartchick",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/986900699366604800.jpg",
+    "twitter_user_url": "https://x.com/digitalartchick"
+  },
+  {
+    "name": "borovik",
+    "username": "3orovik",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1373786106118963200.jpg",
+    "twitter_user_url": "https://x.com/3orovik"
+  },
+  {
+    "name": "kevin (ooga, booga)",
+    "username": "whoiskevin",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1548435221065768961.jpg",
+    "twitter_user_url": "https://x.com/whoiskevin"
+  },
+  {
+    "name": "Yano 🟪",
+    "username": "JasonYanowitz",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1107518478.jpg",
+    "twitter_user_url": "https://x.com/JasonYanowitz"
+  },
+  {
+    "name": "mteam.eth 🗼(🌎,💻)",
+    "username": "mteamisloading",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1461735251412193281.jpg",
+    "twitter_user_url": "https://x.com/mteamisloading"
+  },
+  {
+    "name": "David Hoffman",
+    "username": "TrustlessState",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/981208355115974656.jpg",
+    "twitter_user_url": "https://x.com/TrustlessState"
+  },
+  {
+    "name": "Wei Dai",
+    "username": "_weidai",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1463317307942342659.jpg",
+    "twitter_user_url": "https://x.com/_weidai"
+  },
+  {
+    "name": "Alex Svanevik 🐧",
+    "username": "ASvanevik",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/42584365.jpg",
+    "twitter_user_url": "https://x.com/ASvanevik"
+  },
+  {
+    "name": "K A L E O",
+    "username": "CryptoKaleo",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/906234475604037637.jpg",
+    "twitter_user_url": "https://x.com/CryptoKaleo"
+  },
+  {
+    "name": "Mayne",
+    "username": "Tradermayne",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/2446024556.jpg",
+    "twitter_user_url": "https://x.com/Tradermayne"
+  },
+  {
+    "name": "Ignas | DeFi",
+    "username": "DefiIgnas",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/831767219071754240.jpg",
+    "twitter_user_url": "https://x.com/DefiIgnas"
+  },
+  {
+    "name": "Cap'n Jack Bearow",
+    "username": "capnjackbearow",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1012054435.jpg",
+    "twitter_user_url": "https://x.com/capnjackbearow"
+  },
+  {
+    "name": "Sandra 🌊",
+    "username": "sandraaleow",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1341662614313525248.jpg",
+    "twitter_user_url": "https://x.com/sandraaleow"
+  },
+  {
+    "name": "Route 2 FI",
+    "username": "Route2FI",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1084397942319054850.jpg",
+    "twitter_user_url": "https://x.com/Route2FI"
+  },
+  {
+    "name": "nairolf",
+    "username": "0xNairolf",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1442176296356696064.jpg",
+    "twitter_user_url": "https://x.com/0xNairolf"
+  },
+  {
+    "name": "Liam",
+    "username": "liam_xbt",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/2873985930.jpg",
+    "twitter_user_url": "https://x.com/liam_xbt"
+  },
+  {
+    "name": "Ameen Soleimani",
+    "username": "ameensol",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1646685096.jpg",
+    "twitter_user_url": "https://x.com/ameensol"
+  },
+  {
+    "name": "dfinzer.eth | opensea",
+    "username": "dfinzer",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/80211909.jpg",
+    "twitter_user_url": "https://x.com/dfinzer"
+  },
+  {
+    "name": "James Seyffart",
+    "username": "JSeyff",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/516273728.jpg",
+    "twitter_user_url": "https://x.com/JSeyff"
+  },
+  {
+    "name": "孤鹤.hl",
+    "username": "ZKSgu",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1365107025772875778.jpg",
+    "twitter_user_url": "https://x.com/ZKSgu"
+  },
+  {
+    "name": "Jim",
+    "username": "0xJim",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1179611794228174849.jpg",
+    "twitter_user_url": "https://x.com/0xJim"
+  },
+  {
+    "name": "Smokey The Bera 🐻⛓",
+    "username": "SmokeyTheBera",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1472789316292296707.jpg",
+    "twitter_user_url": "https://x.com/SmokeyTheBera"
+  },
+  {
+    "name": "0xWenMoon 闻月 💙🧡",
+    "username": "0xWenMoon",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1441113712291581958.jpg",
+    "twitter_user_url": "https://x.com/0xWenMoon"
+  },
+  {
+    "name": "Austin Campbell",
+    "username": "CampbellJAustin",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1625681692848537603.jpg",
+    "twitter_user_url": "https://x.com/CampbellJAustin"
+  },
+  {
+    "name": "Bold",
+    "username": "boldleonidas",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1432635656161746947.jpg",
+    "twitter_user_url": "https://x.com/boldleonidas"
+  },
+  {
+    "name": "Uma Roy",
+    "username": "pumatheuma",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/965990932549177344.jpg",
+    "twitter_user_url": "https://x.com/pumatheuma"
+  },
+  {
+    "name": "Cobie",
+    "username": "cobie",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/2259434528.jpg",
+    "twitter_user_url": "https://x.com/cobie"
+  },
+  {
+    "name": "Arthur Hayes",
+    "username": "CryptoHayes",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/983993370048630785.jpg",
+    "twitter_user_url": "https://x.com/CryptoHayes"
+  },
+  {
+    "name": "Awawat",
+    "username": "Awawat_Trades",
+    "icon": "https://asset.cdn.kaito.ai/twitter-user-profile-img/1281133175658254336.jpg",
+    "twitter_user_url": "https://x.com/Awawat_Trades"
+  }
+]

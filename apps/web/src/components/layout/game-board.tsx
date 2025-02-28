@@ -1,9 +1,12 @@
+"use client"
+
 import React, { useEffect } from "react"
 import { useAccount } from "wagmi"
 import { useSearchParams, useRouter } from "next/navigation"
 import { toast } from "sonner"
+import { Trophy, Coins } from "lucide-react"
 
-import GameGrid from "./grid"
+import GridWrapper from "./grid"
 import { ConnectWallet } from "@/components/ui/connect-wallet"
 import { ConnectTwitter } from "@/components/ui/connect-twitter"
 import { TwitterStatus } from "@/components/ui/twitter-status"
@@ -12,8 +15,6 @@ import { RevealCost } from "@/components/ui/reveal-cost"
 import { useGrid } from "@/hooks/useGrid"
 import { GAME_MANAGER_ADDRESS } from "@/lib/constants"
 import { gameManagerABI } from "@/lib/contractABI"
-import { Skeleton } from "@/components/ui/skeleton"
-import { Button } from "@/components/ui/button"
 
 const GRID_SIZE = 36
 const GRID_WIDTH = 6
@@ -44,18 +45,13 @@ const GameBoard: React.FC = () => {
     isUserAllowed,
   } = useGrid(GRID_SIZE)
 
-  // Handle authentication success
   useEffect(() => {
     const auth = searchParams.get("auth")
     const username = searchParams.get("username")
 
     if (auth === "success" && username) {
       toast.success(`Twitter account @${username} connected successfully!`)
-
-      // Remove the query parameters from the URL
       router.replace("/")
-
-      // Refresh the Twitter connection status
       checkTwitterConnection()
     }
   }, [searchParams, router, checkTwitterConnection])
@@ -66,83 +62,98 @@ const GameBoard: React.FC = () => {
   }, [fetchGrid, fetchPrizePool, address])
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-gray-900 p-4">
-      {isMinting && <Skeleton className="fixed inset-0 z-50 bg-transparent" />}
+    <div className="min-h-screen bg-gray-900 p-4 text-white">
+      <div className="mx-auto max-w-6xl">
+        <div className="mb-6 rounded-xl bg-gray-900 p-5 shadow-lg">
+          <div className="flex flex-1 justify-center pb-5">
+            <ConnectWallet />
+          </div>
 
-      <div className="mb-8 flex flex-col items-center gap-4">
-        <ConnectWallet />
-        <ConnectTwitter onConnected={checkTwitterConnection} />
+          <div className="flex flex-1 justify-center">
+            {address && !isTwitterConnected ? (
+              <ConnectTwitter onConnected={checkTwitterConnection} />
+            ) : isTwitterConnected ? (
+              <TwitterStatus />
+            ) : (
+              <div className="py-2 text-gray-400 text-sm">
+                Connect your wallet to link Twitter
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="mb-6 rounded-xl bg-gray-900 p-4 shadow-lg">
+          <div className="flex flex-col items-center justify-center gap-6 md:flex-row">
+            <div className="flex flex-1 flex-col items-center justify-center">
+              <div className="mb-2 flex items-center">
+                <Trophy className="mr-2 text-yellow-500" size={20} />
+                <span className="font-bold text-lg">Prize Pool</span>
+              </div>
+              <div className="text-center">
+                <p className="font-bold text-2xl text-yellow-400">
+                  {prizePool} ETH
+                </p>
+                <p className="mt-1 text-gray-400 text-sm">
+                  {isBoardFull
+                    ? "Board is full! Next reveal will reset the board."
+                    : `${gridState.filter((s) => s.revealed).length} of ${GRID_SIZE} squares revealed`}
+                </p>
+              </div>
+            </div>
+
+            <div className="hidden h-20 w-px bg-gray-800 md:block" />
+
+            <div className="flex flex-1 flex-col items-center justify-center">
+              <div className="mb-2 flex items-center">
+                <Coins className="mr-2 text-cyan-500" size={20} />
+                <span className="font-bold text-lg">Cost to Reveal</span>
+              </div>
+              <RevealCost
+                gameManagerAddress={GAME_MANAGER_ADDRESS}
+                gameManagerABI={gameManagerABI}
+                refreshTrigger={costRefreshTrigger}
+              />
+            </div>
+          </div>
+        </div>
+
+        {!address && (
+          <div className="mb-8 rounded-lg bg-blue-900/30 p-4 text-center">
+            <p className="mb-2 text-white">Connect your wallet to play</p>
+          </div>
+        )}
+
+        {address && !isTwitterConnected && (
+          <div className="mb-8 rounded-lg bg-blue-900/30 p-4 text-center">
+            <p className="mb-2 text-white">
+              Connect your Twitter/X account to play
+            </p>
+          </div>
+        )}
+
+        {address && isTwitterConnected && !isUserAllowed && (
+          <div className="mb-8 rounded-lg bg-blue-900/30 p-4 text-center">
+            <p className="mb-2 text-white">
+              You are not allowed to play this game
+            </p>
+          </div>
+        )}
+
+        {address && isTwitterConnected && isUserAllowed && (
+          <GridWrapper
+            gridState={gridState}
+            loadingGrid={loadingGrid}
+            handleSquareClick={handleSquareClick}
+            isMinting={isMinting}
+            pendingRevealIndex={pendingRevealIndex}
+            gridWidth={GRID_WIDTH}
+          />
+        )}
+
+        <footer className="mt-12 text-center text-gray-600 text-sm">
+          <div>Grid Game © {new Date().getFullYear()}</div>
+        </footer>
       </div>
-
-      <h1 className="mb-2 font-bold text-3xl text-white">Treasure Grid Game</h1>
-      <div className="mb-6">
-        <TwitterStatus />
-      </div>
-
-      <div className="mb-4 flex flex-col items-center gap-4 md:flex-row">
-        <div className="text-center">
-          <p className="font-semibold text-white text-xl">
-            Prize Pool: {prizePool} ETH
-          </p>
-          <p className="mt-1 text-gray-300 text-sm">
-            {isBoardFull
-              ? "Board is full! Next reveal will reset the board."
-              : `${gridState.filter((s) => s.revealed).length} of ${GRID_SIZE} squares revealed`}
-          </p>
-        </div>
-
-        <RevealCost
-          gameManagerAddress={GAME_MANAGER_ADDRESS}
-          gameManagerABI={gameManagerABI}
-          refreshTrigger={costRefreshTrigger}
-        />
-      </div>
-
-      {!address && (
-        <div className="mb-8 rounded-lg bg-blue-900/30 p-4 text-center">
-          <p className="mb-2 text-white">Connect your wallet to play</p>
-        </div>
-      )}
-
-      {address && !isTwitterConnected && (
-        <div className="mb-8 rounded-lg bg-blue-900/30 p-4 text-center">
-          <p className="mb-2 text-white">
-            Connect your Twitter/X account to play
-          </p>
-        </div>
-      )}
-
-      {address && isTwitterConnected && !isUserAllowed && (
-        <div className="mb-8 rounded-lg bg-blue-900/30 p-4 text-center">
-          <p className="mb-2 text-white">
-            You are not allowed to play this game
-          </p>
-        </div>
-      )}
-
-      {address && isTwitterConnected && isUserAllowed && (
-        <GameGrid
-          gridState={gridState}
-          loadingGrid={loadingGrid}
-          handleSquareClick={handleSquareClick}
-          isMinting={isMinting}
-          mintingWallet={mintingWallet}
-          pendingRevealIndex={pendingRevealIndex}
-          gridWidth={GRID_WIDTH}
-        />
-      )}
-
-      {isMinting && (
-        <div className="mt-4">
-          <Button
-            variant="outline"
-            onClick={() => resetMintingState()}
-            className="text-xs"
-          >
-            Reset Minting State (If Stuck)
-          </Button>
-        </div>
-      )}
 
       <WinNotification
         prize={winAmount}

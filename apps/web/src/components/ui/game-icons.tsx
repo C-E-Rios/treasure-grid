@@ -156,7 +156,7 @@ export const MysteryIcon: React.FC<SVGIconProps> = ({
       y="65"
       fontSize="60"
       textAnchor="middle"
-      fill="#412791"
+      fill="#ffffff"
       fontWeight="bold"
     >
       ?

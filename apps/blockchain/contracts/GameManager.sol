@@ -14,7 +14,7 @@ contract GameManager is Ownable, ReentrancyGuard {
     uint256 public constant GRID_SIZE = 36;
     uint256 public constant GRID_WIDTH = 6;
     uint256 public constant GRID_HEIGHT = 6;
-    uint8 public constant NUM_IMAGES = 2;
+    uint8 public constant NUM_IMAGES = 10;
     uint8 public constant TOTAL_IMAGES = 100;
 
     // **Pricing Constants**

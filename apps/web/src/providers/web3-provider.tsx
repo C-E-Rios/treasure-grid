@@ -59,7 +59,9 @@ const config = createConfig(
 export const Web3Provider = ({ children }: { children: React.ReactNode }) => {
   return (
     <WagmiProvider config={config}>
-      <ConnectKitProvider>{children}</ConnectKitProvider>
+      <ConnectKitProvider theme="midnight" mode="light">
+        {children}
+      </ConnectKitProvider>
     </WagmiProvider>
   )
 }
