@@ -14,26 +14,29 @@ export const getCharacterImageComponentById = (
   return ({ className, size = 80 }) => (
     <div className={`flex flex-col items-center justify-center ${className}`}>
       <div
-        className="relative mb-2 overflow-hidden rounded-full"
+        className="relative mb-2 overflow-hidden border-2 border-border"
         style={{
           width: size,
           height: size,
-          boxShadow:
-            "0 4px 15px rgba(0, 0, 0, 0.3), inset 0 0 0 2px rgba(255, 255, 255, 0.2)",
+          boxShadow: "4px 4px 0px rgba(0, 0, 0, 0.5)",
+          imageRendering: "pixelated",
         }}
       >
         <img
           src={`/character-icons/${imageId}.jpg`}
           alt={character.username}
-          className="h-full w-full object-cover"
+          className="pixelated h-full w-full object-cover"
+          style={{
+            imageRendering: "pixelated",
+            filter: "contrast(1.2) brightness(0.9)",
+          }}
         />
 
-        <div className="pointer-events-none absolute inset-0" />
+        <div className="pixel-pattern-dots pointer-events-none absolute inset-0" />
       </div>
       <div
-        className="text-center font-medium text-sm text-white tracking-wide"
+        className="pixel-text text-center font-medium text-foreground text-xs tracking-wide"
         style={{
-          textShadow: "0 2px 4px rgba(0, 0, 0, 0.5)",
           maxWidth: size * 1.5,
         }}
       >
@@ -47,29 +50,38 @@ export const getMysteryIcon = (): GameIconComponent => {
   return ({ className, size = 80 }) => (
     <div className={`flex items-center justify-center ${className}`}>
       <div
-        className="flex items-center justify-center rounded-full bg-gray-800"
+        className="flex items-center justify-center border-2 border-border bg-secondary"
         style={{
           width: size,
           height: size,
-          boxShadow:
-            "0 4px 15px rgba(0, 0, 0, 0.3), inset 0 2px 4px rgba(255, 255, 255, 0.1), inset 0 -4px 8px rgba(0, 0, 0, 0.2)",
+          boxShadow: "4px 4px 0px rgba(0, 0, 0, 0.5)",
+          imageRendering: "pixelated",
         }}
       >
         <div
-          className="relative mb-2 overflow-hidden rounded-full"
+          className="relative mb-2 overflow-hidden"
           style={{
             width: size,
             height: size,
-            boxShadow:
-              "0 4px 15px rgba(0, 0, 0, 0.3), inset 0 0 0 2px rgba(255, 255, 255, 0.2)",
           }}
         >
           <img
             src={`/character-icons/anon.jpeg`}
             alt="Unknown"
-            className="h-full w-full object-cover"
+            className="pixelated h-full w-full object-cover"
+            style={{
+              imageRendering: "pixelated",
+              filter: "brightness(0.8) contrast(1.2)",
+            }}
           />
-          <div className="pointer-events-none absolute inset-0" />
+          <div className="pixel-pattern-grid pointer-events-none absolute inset-0" />
+
+          {/* Pixel Art Question Mark Overlay */}
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="pixel-text text-center font-bold text-2xl text-white">
+              ?
+            </div>
+          </div>
         </div>
       </div>
     </div>

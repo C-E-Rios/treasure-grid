@@ -9,8 +9,13 @@ import { Providers } from "@/providers/providers"
 import "./globals.css"
 
 export const metadata: Metadata = {
-  title: "Webapp Starter Template",
-  description: "A monorepo template for building webapps - optimized for ai.",
+  title: "tonto.fun | Pixel Art Treasure Grid",
+  description:
+    "Match pixel treasures and win prizes in this colorful grid game!",
+  icons: {
+    icon: "/logo/tonto-fun-favicon.svg",
+    apple: "/logo/tonto-fun-favicon.svg",
+  },
 }
 interface RootLayoutProps {
   children: React.ReactNode

@@ -6,165 +6,235 @@ interface SVGIconProps {
   size?: number
 }
 
-// Treasure Chest Icon
+// Treasure Chest Icon - Pixel Art Style
 export const TreasureChestIcon: React.FC<SVGIconProps> = ({
   className = "",
   size = 100,
 }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 100 100"
+    viewBox="0 0 16 16"
     width={size}
     height={size}
-    className={className}
+    className={`pixelated ${className}`}
+    style={{ imageRendering: "pixelated" }}
   >
-    <rect width="100" height="100" fill="#f9d77e" opacity="0.3" />
-    <rect x="20" y="40" width="60" height="35" fill="#8b4513" />
-    <rect x="20" y="40" width="60" height="5" fill="#a0522d" />
-    <rect x="25" y="45" width="50" height="25" fill="#ffd700" />
-    <rect x="45" y="35" width="10" height="10" fill="#a0522d" />
+    {/* Pixel Art Style Grid */}
+    <rect width="16" height="16" fill="none" />
+
+    {/* Chest Body */}
+    <rect x="2" y="7" width="12" height="7" fill="#8b4513" />
+
+    {/* Chest Top Border */}
+    <rect x="2" y="6" width="12" height="1" fill="#a0522d" />
+
+    {/* Gold Inside */}
+    <rect x="3" y="8" width="10" height="5" fill="#ffd700" />
+
+    {/* Lock/Clasp */}
+    <rect x="7" y="5" width="2" height="2" fill="#a0522d" />
+
+    {/* Pixel Details */}
+    <rect x="4" y="9" width="1" height="1" fill="#ffcc00" />
+    <rect x="6" y="10" width="1" height="1" fill="#ffcc00" />
+    <rect x="11" y="9" width="1" height="1" fill="#ffcc00" />
+    <rect x="9" y="11" width="1" height="1" fill="#ffcc00" />
   </svg>
 )
 
-// Gem Icon
+// Gem Icon - Pixel Art Style
 export const GemIcon: React.FC<SVGIconProps> = ({
   className = "",
   size = 100,
 }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 100 100"
+    viewBox="0 0 16 16"
     width={size}
     height={size}
-    className={className}
+    className={`pixelated ${className}`}
+    style={{ imageRendering: "pixelated" }}
   >
-    <rect width="100" height="100" fill="#e6f7ff" opacity="0.3" />
-    <polygon points="50,20 80,50 50,80 20,50" fill="#1e90ff" />
-    <polygon points="50,30 70,50 50,70 30,50" fill="#00bfff" />
-    <polygon points="50,40 60,50 50,60 40,50" fill="#e6f7ff" />
+    {/* Pixel Art Style Grid */}
+    <rect width="16" height="16" fill="none" />
+
+    {/* Diamond Shape */}
+    <rect x="7" y="3" width="2" height="1" fill="#1e90ff" />
+    <rect x="6" y="4" width="4" height="1" fill="#1e90ff" />
+    <rect x="5" y="5" width="6" height="1" fill="#1e90ff" />
+    <rect x="4" y="6" width="8" height="1" fill="#1e90ff" />
+    <rect x="3" y="7" width="10" height="2" fill="#1e90ff" />
+    <rect x="4" y="9" width="8" height="1" fill="#1e90ff" />
+    <rect x="5" y="10" width="6" height="1" fill="#1e90ff" />
+    <rect x="6" y="11" width="4" height="1" fill="#1e90ff" />
+    <rect x="7" y="12" width="2" height="1" fill="#1e90ff" />
+
+    {/* Shine */}
+    <rect x="7" y="5" width="1" height="1" fill="#e6f7ff" />
+    <rect x="6" y="6" width="1" height="1" fill="#e6f7ff" />
+    <rect x="8" y="8" width="1" height="1" fill="#e6f7ff" />
   </svg>
 )
 
-// Coin Icon
+// Coin Icon - Pixel Art Style
 export const CoinIcon: React.FC<SVGIconProps> = ({
   className = "",
   size = 100,
 }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 100 100"
+    viewBox="0 0 16 16"
     width={size}
     height={size}
-    className={className}
+    className={`pixelated ${className}`}
+    style={{ imageRendering: "pixelated" }}
   >
-    <rect width="100" height="100" fill="#fff2cc" opacity="0.3" />
-    <circle cx="50" cy="50" r="35" fill="#ffd700" />
-    <circle cx="50" cy="50" r="30" fill="#ffcc00" />
-    <text
-      x="50"
-      y="65"
-      fontSize="40"
-      textAnchor="middle"
-      fill="#8b4513"
-      fontWeight="bold"
-    >
-      $
-    </text>
+    {/* Pixel Art Style Grid */}
+    <rect width="16" height="16" fill="none" />
+
+    {/* Coin Shape */}
+    <rect x="6" y="3" width="4" height="1" fill="#ffd700" />
+    <rect x="5" y="4" width="6" height="1" fill="#ffd700" />
+    <rect x="4" y="5" width="8" height="6" fill="#ffd700" />
+    <rect x="5" y="11" width="6" height="1" fill="#ffd700" />
+    <rect x="6" y="12" width="4" height="1" fill="#ffd700" />
+
+    {/* Dollar Sign */}
+    <rect x="8" y="5" width="1" height="6" fill="#8b4513" />
+    <rect x="7" y="5" width="1" height="1" fill="#8b4513" />
+    <rect x="7" y="8" width="1" height="1" fill="#8b4513" />
+    <rect x="7" y="10" width="1" height="1" fill="#8b4513" />
+    <rect x="9" y="6" width="1" height="1" fill="#8b4513" />
+    <rect x="9" y="9" width="1" height="1" fill="#8b4513" />
   </svg>
 )
 
-// Key Icon
+// Key Icon - Pixel Art Style
 export const KeyIcon: React.FC<SVGIconProps> = ({
   className = "",
   size = 100,
 }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 100 100"
+    viewBox="0 0 16 16"
     width={size}
     height={size}
-    className={className}
+    className={`pixelated ${className}`}
+    style={{ imageRendering: "pixelated" }}
   >
-    <rect width="100" height="100" fill="#f5f5f5" opacity="0.3" />
-    <circle
-      cx="35"
-      cy="40"
-      r="15"
-      fill="#c0c0c0"
-      stroke="#696969"
-      strokeWidth="2"
-    />
-    <rect x="35" y="40" width="40" height="8" fill="#c0c0c0" />
-    <rect x="65" y="35" width="8" height="18" fill="#c0c0c0" />
-    <rect x="73" y="40" width="8" height="8" fill="#c0c0c0" />
+    {/* Pixel Art Style Grid */}
+    <rect width="16" height="16" fill="none" />
+
+    {/* Key Handle */}
+    <rect x="3" y="6" width="4" height="4" fill="#c0c0c0" />
+    <rect x="4" y="5" width="2" height="1" fill="#c0c0c0" />
+    <rect x="4" y="10" width="2" height="1" fill="#c0c0c0" />
+    <rect x="2" y="7" width="1" height="2" fill="#c0c0c0" />
+    <rect x="7" y="7" width="1" height="2" fill="#c0c0c0" />
+
+    {/* Key Shaft */}
+    <rect x="7" y="8" width="6" height="1" fill="#c0c0c0" />
+
+    {/* Key Teeth */}
+    <rect x="10" y="6" width="1" height="2" fill="#c0c0c0" />
+    <rect x="12" y="6" width="1" height="2" fill="#c0c0c0" />
+
+    {/* Keyhole */}
+    <rect x="4" y="7" width="2" height="2" fill="#696969" />
   </svg>
 )
 
-// Potion Icon
+// Potion Icon - Pixel Art Style
 export const PotionIcon: React.FC<SVGIconProps> = ({
   className = "",
   size = 100,
 }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 100 100"
+    viewBox="0 0 16 16"
     width={size}
     height={size}
-    className={className}
+    className={`pixelated ${className}`}
+    style={{ imageRendering: "pixelated" }}
   >
-    <rect width="100" height="100" fill="#f0e6ff" opacity="0.3" />
-    <path d="M40,30 L40,50 C40,70 60,70 60,50 L60,30 Z" fill="#9966cc" />
-    <rect x="38" y="25" width="24" height="5" fill="#8b4513" />
-    <path d="M45,50 C45,60 55,60 55,50 Z" fill="#cc99ff" />
+    {/* Pixel Art Style Grid */}
+    <rect width="16" height="16" fill="none" />
+
+    {/* Bottle */}
+    <rect x="6" y="5" width="4" height="1" fill="#8b4513" />
+    <rect x="6" y="6" width="4" height="2" fill="#9966cc" />
+    <rect x="5" y="8" width="6" height="5" fill="#9966cc" />
+
+    {/* Bottle Neck */}
+    <rect x="7" y="3" width="2" height="2" fill="#9966cc" />
+
+    {/* Liquid Surface */}
+    <rect x="6" y="8" width="4" height="1" fill="#cc99ff" />
+
+    {/* Bubbles */}
+    <rect x="7" y="10" width="1" height="1" fill="#cc99ff" />
+    <rect x="9" y="11" width="1" height="1" fill="#cc99ff" />
   </svg>
 )
 
-// Sword Icon
+// Sword Icon - Pixel Art Style
 export const SwordIcon: React.FC<SVGIconProps> = ({
   className = "",
   size = 100,
 }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 100 100"
+    viewBox="0 0 16 16"
     width={size}
     height={size}
-    className={className}
+    className={`pixelated ${className}`}
+    style={{ imageRendering: "pixelated" }}
   >
-    <rect width="100" height="100" fill="#e6e6e6" opacity="0.3" />
-    <rect x="45" y="25" width="10" height="50" fill="#c0c0c0" />
-    <polygon points="35,75 65,75 50,90" fill="#696969" />
-    <rect x="40" y="20" width="20" height="5" fill="#696969" />
+    {/* Pixel Art Style Grid */}
+    <rect width="16" height="16" fill="none" />
+
+    {/* Blade */}
+    <rect x="8" y="1" width="1" height="10" fill="#c0c0c0" />
+    <rect x="7" y="2" width="1" height="9" fill="#c0c0c0" />
+    <rect x="9" y="2" width="1" height="9" fill="#a0a0a0" />
+
+    {/* Handle */}
+    <rect x="7" y="11" width="3" height="1" fill="#8b4513" />
+    <rect x="8" y="12" width="1" height="3" fill="#8b4513" />
+
+    {/* Guard */}
+    <rect x="5" y="11" width="2" height="1" fill="#696969" />
+    <rect x="10" y="11" width="2" height="1" fill="#696969" />
   </svg>
 )
 
-// Mystery Icon (for unrevealed squares)
+// Mystery Icon - Pixel Art Style
 export const MysteryIcon: React.FC<SVGIconProps> = ({
   className = "",
   size = 100,
 }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 100 100"
+    viewBox="0 0 16 16"
     width={size}
     height={size}
-    className={className}
+    className={`pixelated ${className}`}
+    style={{ imageRendering: "pixelated" }}
   >
-    <rect width="100" height="100" fill="none" />
-    <text
-      x="50"
-      y="65"
-      fontSize="60"
-      textAnchor="middle"
-      fill="#ffffff"
-      fontWeight="bold"
-    >
-      ?
-    </text>
+    {/* Pixel Art Style Grid */}
+    <rect width="16" height="16" fill="none" />
+
+    {/* Question Mark */}
+    <rect x="6" y="4" width="4" height="1" fill="#ffffff" />
+    <rect x="5" y="5" width="1" height="1" fill="#ffffff" />
+    <rect x="10" y="5" width="1" height="2" fill="#ffffff" />
+    <rect x="9" y="7" width="1" height="1" fill="#ffffff" />
+    <rect x="8" y="8" width="1" height="1" fill="#ffffff" />
+    <rect x="8" y="10" width="1" height="2" fill="#ffffff" />
   </svg>
 )
 
-// Default/Fallback Icon
+// Default/Fallback Icon - Pixel Art Style
 export const DefaultIcon: React.FC<SVGIconProps & { id: number }> = ({
   className = "",
   size = 100,
@@ -172,22 +242,41 @@ export const DefaultIcon: React.FC<SVGIconProps & { id: number }> = ({
 }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 100 100"
+    viewBox="0 0 16 16"
     width={size}
     height={size}
-    className={className}
+    className={`pixelated ${className}`}
+    style={{ imageRendering: "pixelated" }}
   >
-    <rect width="100" height="100" fill="none" opacity="0" />
-    <circle cx="50" cy="50" r="30" fill="none" />
-    <text
-      x="50"
-      y="60"
-      fontSize="30"
-      textAnchor="middle"
-      fill="white"
-      fontWeight="bold"
-    >
-      {id}
-    </text>
+    {/* Pixel Art Style Grid */}
+    <rect width="16" height="16" fill="none" />
+
+    {/* Circle Border */}
+    <rect x="6" y="3" width="4" height="1" fill="#ffffff" />
+    <rect x="5" y="4" width="1" height="1" fill="#ffffff" />
+    <rect x="10" y="4" width="1" height="1" fill="#ffffff" />
+    <rect x="4" y="5" width="1" height="6" fill="#ffffff" />
+    <rect x="11" y="5" width="1" height="6" fill="#ffffff" />
+    <rect x="5" y="11" width="1" height="1" fill="#ffffff" />
+    <rect x="10" y="11" width="1" height="1" fill="#ffffff" />
+    <rect x="6" y="12" width="4" height="1" fill="#ffffff" />
+
+    {/* Number - Using Pixel Format */}
+    {id < 10 ? (
+      // Single digit
+      <>
+        <rect x="7" y="6" width="2" height="1" fill="#ffffff" />
+        <rect x="8" y="7" width="1" height="2" fill="#ffffff" />
+        <rect x="7" y="9" width="2" height="1" fill="#ffffff" />
+      </>
+    ) : (
+      // Double digit representation
+      <>
+        <rect x="6" y="7" width="1" height="3" fill="#ffffff" />
+        <rect x="9" y="7" width="1" height="3" fill="#ffffff" />
+        <rect x="7" y="7" width="2" height="1" fill="#ffffff" />
+        <rect x="7" y="9" width="2" height="1" fill="#ffffff" />
+      </>
+    )}
   </svg>
 )

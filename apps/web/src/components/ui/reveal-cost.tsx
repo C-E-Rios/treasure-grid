@@ -81,7 +81,7 @@ export function RevealCost({
   }, [publicClient, address, gameManagerAddress, gameManagerABI, reveals])
 
   const getCostBreakdown = () => {
-    if (reveals === 0) return `Base cost: ${BASE_COST} ETH`
+    if (reveals === 0) return `BASE COST: ${BASE_COST} ETH`
 
     const baseCost = BASE_COST
     const increaseFactor = (BASE_COST * reveals) / 10
@@ -89,10 +89,9 @@ export function RevealCost({
 
     return (
       <>
-        Base cost: {BASE_COST} ETH
-        <br />+ Reveal penalty ({reveals} reveals): {increaseFactor.toFixed(4)}{" "}
-        ETH
-        <br />= Total: {totalCost.toFixed(4)} ETH
+        BASE COST: {BASE_COST} ETH
+        <br />+ REVEAL PENALTY ({reveals}): {increaseFactor.toFixed(4)} ETH
+        <br />= TOTAL: {totalCost.toFixed(4)} ETH
       </>
     )
   }
@@ -109,19 +108,27 @@ export function RevealCost({
   }, [refreshTrigger, fetchRevealCost])
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center">
+    <div className="pixel-borders flex flex-1 flex-col items-center justify-center border-2 border-primary p-4">
       {isMinting && mintingWallet && twitterHandle && (
         <>
           <div className="mb-2 flex items-center">
             <div className="flex items-center">
-              <Coins className="mr-2 text-cyan-500" size={20} />
-              <span className="font-bold text-lg">Minting in Progress</span>
+              <Coins
+                className="pixelated mr-2 text-accent"
+                size={20}
+                style={{ imageRendering: "pixelated" }}
+              />
+              <span className="pixel-text font-bold text-sm uppercase">
+                MINTING IN PROGRESS
+              </span>
             </div>
           </div>
 
           <div className="text-center">
-            <p className="font-bold text-2xl text-cyan-400">@{twitterHandle}</p>
-            <p className="font-bold text-cyan-800 text-xs">
+            <p className="pixel-text font-bold text-accent text-xl">
+              @{twitterHandle}
+            </p>
+            <p className="pixel-text font-bold text-primary text-xs">
               {mintingWallet.slice(0, 6)}...
               {mintingWallet.slice(-4)}
             </p>
@@ -133,18 +140,28 @@ export function RevealCost({
         <>
           <div className="mb-2 flex items-center">
             <div className="flex items-center">
-              <Coins className="mr-2 text-cyan-500" size={20} />
-              <span className="font-bold text-lg">Cost to Reveal</span>
+              <Coins
+                className="pixelated mr-2 text-accent"
+                size={20}
+                style={{ imageRendering: "pixelated" }}
+              />
+              <span className="pixel-text font-bold text-sm uppercase">
+                COST TO REVEAL
+              </span>
             </div>
           </div>
 
           <div className="text-center">
             {loading ? (
-              <p className="text-gray-400 text-sm">Loading...</p>
+              <p className="pixel-text animate-pulse text-primary-foreground text-sm">
+                LOADING...
+              </p>
             ) : (
               <div>
-                <p className="font-bold text-2xl text-cyan-400">{cost} ETH</p>
-                <div className="mt-1 text-gray-400 text-xs">
+                <p className="pixel-text font-bold text-accent text-xl">
+                  {cost} ETH
+                </p>
+                <div className="pixel-text mt-1 text-primary-foreground text-xs uppercase">
                   {getCostBreakdown()}
                 </div>
               </div>

@@ -62,24 +62,25 @@ export function WinNotification({
 
   return (
     <Drawer open={isOpen} onOpenChange={onClose}>
-      <DrawerContent className="bottom-[40vh] mx-auto max-h-[60vh] max-w-md">
+      <DrawerContent className="pixel-borders bottom-[40vh] mx-auto max-h-[60vh] max-w-md rounded-none border-2 border-primary bg-card">
         <div className="mx-auto w-full max-w-sm">
           <DrawerHeader>
-            <DrawerTitle className="text-center font-bold text-3xl text-green-600">
-              Congratulations!
+            <DrawerTitle className="pixel-text text-center font-bold text-accent text-xl">
+              CONGRATULATIONS!
             </DrawerTitle>
-            <div className="mx-auto my-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
+            <div className="mx-auto my-4 flex h-16 w-16 items-center justify-center border-2 border-accent bg-secondary">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
-                className="h-10 w-10 text-green-600"
+                className="pixelated h-10 w-10 text-accent"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
+                style={{ imageRendering: "pixelated" }}
               >
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  strokeWidth={2}
+                  strokeWidth={3}
                   d="M5 13l4 4L19 7"
                 />
               </svg>
@@ -87,8 +88,8 @@ export function WinNotification({
           </DrawerHeader>
 
           <div className="px-4 pb-4 text-center">
-            <p className="mb-2 text-xl">You won the prize!</p>
-            <p className="mb-6 font-bold text-3xl text-green-600">
+            <p className="pixel-text mb-2 text-sm">YOU WON THE PRIZE!</p>
+            <p className="pixel-text mb-6 font-bold text-accent text-xl">
               {prize} ETH
             </p>
           </div>
@@ -96,9 +97,9 @@ export function WinNotification({
           <DrawerFooter>
             <Button
               onClick={onClose}
-              className="w-full bg-green-600 hover:bg-green-700"
+              className="w-full bg-accent text-accent-foreground hover:brightness-110"
             >
-              Awesome!
+              AWESOME!
             </Button>
           </DrawerFooter>
         </div>

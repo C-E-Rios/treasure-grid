@@ -1,0 +1,47 @@
+<svg width="64" height="64" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+  <!-- Grid pattern base -->
+  <rect width="64" height="64" fill="#191a2a"/>
+  
+  <!-- Grid lines -->
+  <g fill="#2c2c44" fill-opacity="0.5">
+    <rect x="0" y="0" width="1" height="64"/>
+    <rect x="16" y="0" width="1" height="64"/>
+    <rect x="32" y="0" width="1" height="64"/>
+    <rect x="48" y="0" width="1" height="64"/>
+    <rect x="0" y="0" width="64" height="1"/>
+    <rect x="0" y="16" width="64" height="1"/>
+    <rect x="0" y="32" width="64" height="1"/>
+    <rect x="0" y="48" width="64" height="1"/>
+  </g>
+  
+  <!-- Random colorful pixels -->
+  <!-- Row 1 -->
+  <rect x="2" y="2" width="2" height="2" fill="#e43b44" fill-opacity="0.6"/>
+  <rect x="24" y="4" width="4" height="4" fill="#99e550" fill-opacity="0.5"/>
+  <rect x="42" y="6" width="2" height="2" fill="#54a5c4" fill-opacity="0.7"/>
+  <rect x="58" y="3" width="3" height="3" fill="#df7126" fill-opacity="0.6"/>
+  
+  <!-- Row 2 -->
+  <rect x="8" y="18" width="3" height="3" fill="#5a6ee1" fill-opacity="0.5"/>
+  <rect x="34" y="20" width="4" height="4" fill="#c78640" fill-opacity="0.6"/>
+  <rect x="50" y="17" width="2" height="2" fill="#f6757a" fill-opacity="0.5"/>
+  
+  <!-- Row 3 -->
+  <rect x="4" y="36" width="4" height="4" fill="#c78640" fill-opacity="0.5"/>
+  <rect x="20" y="38" width="2" height="2" fill="#9e2835" fill-opacity="0.6"/>
+  <rect x="44" y="35" width="3" height="3" fill="#99e550" fill-opacity="0.7"/>
+  
+  <!-- Row 4 -->
+  <rect x="10" y="52" width="2" height="2" fill="#54a5c4" fill-opacity="0.6"/>
+  <rect x="26" y="54" width="3" height="3" fill="#e43b44" fill-opacity="0.5"/>
+  <rect x="52" y="51" width="4" height="4" fill="#5a6ee1" fill-opacity="0.7"/>
+  
+  <!-- Some stars -->
+  <rect x="14" y="10" width="1" height="1" fill="#ffffff" fill-opacity="0.9"/>
+  <rect x="38" y="28" width="1" height="1" fill="#ffffff" fill-opacity="0.7"/>
+  <rect x="22" y="46" width="1" height="1" fill="#ffffff" fill-opacity="0.8"/>
+  <rect x="54" y="42" width="1" height="1" fill="#ffffff" fill-opacity="0.9"/>
+  <rect x="6" y="58" width="1" height="1" fill="#ffffff" fill-opacity="0.8"/>
+  <rect x="46" y="12" width="1" height="1" fill="#ffffff" fill-opacity="0.7"/>
+  <rect x="30" y="60" width="1" height="1" fill="#ffffff" fill-opacity="0.9"/>
+</svg> 

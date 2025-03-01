@@ -3,55 +3,65 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Import pixel art font */
+@font-face {
+  font-family: "PressStart2P";
+  src: url("/fonts/PressStart2P-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+}
+
 @theme {
   /* Base properties */
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: "PressStart2P", monospace;
+  --font-mono: "PressStart2P", monospace;
 
-  /* Light mode colors */
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.87 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.87 0 0);
+  /* Pixel Art Color Palette - Limited to 16 colors */
+  --background: #222034;
+  --foreground: #fbf5ef;
+  --card: #343b58;
+  --card-foreground: #fbf5ef;
+  --popover: #343b58;
+  --popover-foreground: #fbf5ef;
+  --primary: #f6757a;
+  --primary-foreground: #fbf5ef;
+  --secondary: #3a4466;
+  --secondary-foreground: #fbf5ef;
+  --muted: #494d7e;
+  --muted-foreground: #b5c4e3;
+  --accent: #c78640;
+  --accent-foreground: #fbf5ef;
+  --destructive: #e43b44;
+  --destructive-foreground: #fbf5ef;
+  --border: #534b7e;
+  --input: #343b58;
+  --ring: #54a5c4;
+  --chart-1: #54a5c4;
+  --chart-2: #99e550;
+  --chart-3: #df7126;
+  --chart-4: #5a6ee1;
+  --chart-5: #9e2835;
 
-  /* Derived theme values */
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  /* Pixelated UI properties */
+  --radius: 0px;
+  --sidebar: #31323d;
+  --sidebar-foreground: #fbf5ef;
+  --sidebar-primary: #54a5c4;
+  --sidebar-primary-foreground: #fbf5ef;
+  --sidebar-accent: #494d7e;
+  --sidebar-accent-foreground: #fbf5ef;
+  --sidebar-border: #534b7e;
+  --sidebar-ring: #54a5c4;
 
-  /* Animations */
-  --animate-accordion-down: accordion-down 0.2s ease-out;
-  --animate-accordion-up: accordion-up 0.2s ease-out;
+  /* Derived theme values - no rounded corners for pixel art */
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+
+  /* Animations - use step-based animations instead of smooth */
+  --animate-accordion-down: accordion-down 0.3s steps(6);
+  --animate-accordion-up: accordion-up 0.3s steps(6);
 
   @keyframes accordion-down {
     from {
@@ -72,49 +82,181 @@
   }
 }
 
-/* Dark mode colors - moved outside of @theme */
+/* Dark mode colors - pixel art dark theme */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.145 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.145 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.985 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.396 0.141 25.723);
-  --destructive-foreground: oklch(0.637 0.237 25.331);
-  --border: oklch(0.269 0 0);
-  --input: oklch(0.269 0 0);
-  --ring: oklch(0.439 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.269 0 0);
-  --sidebar-ring: oklch(0.439 0 0);
+  --background: #0f0f1b;
+  --foreground: #f0f6f0;
+  --card: #222034;
+  --card-foreground: #f0f6f0;
+  --popover: #222034;
+  --popover-foreground: #f0f6f0;
+  --primary: #5a6ee1;
+  --primary-foreground: #f0f6f0;
+  --secondary: #272736;
+  --secondary-foreground: #f0f6f0;
+  --muted: #323246;
+  --muted-foreground: #858aa0;
+  --accent: #df7126;
+  --accent-foreground: #f0f6f0;
+  --destructive: #e43b44;
+  --destructive-foreground: #f0f6f0;
+  --border: #3e3b65;
+  --input: #222034;
+  --ring: #54a5c4;
+  --chart-1: #54a5c4;
+  --chart-2: #99e550;
+  --chart-3: #df7126;
+  --chart-4: #5a6ee1;
+  --chart-5: #9e2835;
+  --sidebar: #1a1a2e;
+  --sidebar-foreground: #f0f6f0;
+  --sidebar-primary: #54a5c4;
+  --sidebar-primary-foreground: #f0f6f0;
+  --sidebar-accent: #323246;
+  --sidebar-accent-foreground: #f0f6f0;
+  --sidebar-border: #3e3b65;
+  --sidebar-ring: #54a5c4;
 }
 
 @layer base {
   * {
     border-color: var(--border);
     outline-color: color-mix(in oklch, var(--ring), transparent 50%);
+    image-rendering: pixelated;
   }
+
   body {
     background-color: var(--background);
     color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: none;
+    -moz-osx-font-smoothing: never;
+    background-image: url("/backgrounds/pixel-bg.svg");
+    background-size: 64px 64px;
+    background-repeat: repeat;
+    position: relative;
+  }
+
+  body::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+      135deg,
+      rgba(90, 110, 225, 0.1) 0%,
+      rgba(228, 59, 68, 0.1) 100%
+    );
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  /* Pixelated UI utility classes */
+  .pixel-borders {
+    box-shadow: -4px 0 0 0 var(--border), 4px 0 0 0 var(--border), 0 -4px 0 0
+      var(--border), 0 4px 0 0 var(--border);
+  }
+
+  .pixel-text {
+    text-shadow: 2px 2px 0 #000;
+  }
+
+  .pixelated {
+    image-rendering: pixelated;
+  }
+
+  /* Color variations for different components */
+  .theme-primary {
+    --card: #343c7a;
+    --border: #5a6ee1;
+  }
+
+  .theme-accent {
+    --card: #875a2d;
+    --border: #c78640;
+  }
+
+  .theme-success {
+    --card: #3b8737;
+    --border: #99e550;
+  }
+
+  .theme-info {
+    --card: #326879;
+    --border: #54a5c4;
+  }
+
+  .theme-warning {
+    --card: #9e4f17;
+    --border: #df7126;
+  }
+
+  .theme-danger {
+    --card: #9e2835;
+    --border: #e43b44;
+  }
+}
+
+/* Pixel art patterns */
+.pixel-pattern-dots {
+  background-image: url("data:image/svg+xml,%3Csvg width='4' height='4' viewBox='0 0 4 4' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='1' height='1' fill='%23FFFFFF' fill-opacity='0.1'/%3E%3C/svg%3E");
+  background-size: 4px 4px;
+  background-repeat: repeat;
+}
+
+.pixel-pattern-grid {
+  background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 0H16V16H0V0Z' fill='none'/%3E%3Cpath d='M0 0H1V16H0V0Z' fill='%23FFFFFF' fill-opacity='0.05'/%3E%3Cpath d='M0 0V1H16V0H0Z' fill='%23FFFFFF' fill-opacity='0.05'/%3E%3C/svg%3E");
+  background-size: 16px 16px;
+  background-repeat: repeat;
+}
+
+/* Animated background elements */
+.star-pixel {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  background-color: white;
+  opacity: 0.6;
+  animation: star-twinkle 3s infinite;
+}
+
+@keyframes star-twinkle {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+
+/* Funky color animation for headers */
+.rainbow-pixel-text {
+  animation: rainbow-text 6s infinite;
+}
+
+@keyframes rainbow-text {
+  0% {
+    color: #f6757a;
+  }
+  16% {
+    color: #df7126;
+  }
+  33% {
+    color: #c78640;
+  }
+  50% {
+    color: #99e550;
+  }
+  66% {
+    color: #54a5c4;
+  }
+  83% {
+    color: #5a6ee1;
+  }
+  100% {
+    color: #f6757a;
   }
 }

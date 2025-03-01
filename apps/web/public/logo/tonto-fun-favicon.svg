@@ -1,0 +1,58 @@
+<svg width="64" height="64" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background circle -->
+  <rect width="64" height="64" fill="#222034" rx="0" ry="0"/>
+  
+  <!-- Pixel pattern dots -->
+  <rect width="64" height="64" fill="none" stroke="#5a6ee1" stroke-width="2" stroke-opacity="0.6" rx="0" ry="0"/>
+  
+  <!-- "t" logo - pixelated style -->
+  <g transform="translate(18, 12)">
+    <!-- t -->
+    <rect x="0" y="0" width="4" height="4" fill="#f6757a"/>
+    <rect x="4" y="0" width="4" height="4" fill="#f6757a"/>
+    <rect x="8" y="0" width="4" height="4" fill="#f6757a"/>
+    <rect x="4" y="4" width="4" height="4" fill="#f6757a"/>
+    <rect x="4" y="8" width="4" height="4" fill="#f6757a"/>
+    <rect x="4" y="12" width="4" height="4" fill="#f6757a"/>
+    <rect x="8" y="12" width="4" height="4" fill="#f6757a"/>
+  </g>
+
+  <!-- .fun in scattered pixel letters -->
+  <g transform="translate(12, 32)">
+    <!-- . -->
+    <rect x="0" y="16" width="4" height="4" fill="#df7126"/>
+    
+    <!-- f -->
+    <rect x="8" y="0" width="4" height="4" fill="#df7126"/>
+    <rect x="12" y="0" width="4" height="4" fill="#df7126"/>
+    <rect x="8" y="4" width="4" height="4" fill="#df7126"/>
+    <rect x="8" y="8" width="4" height="4" fill="#df7126"/>
+    <rect x="12" y="8" width="4" height="4" fill="#df7126"/>
+    <rect x="16" y="8" width="4" height="4" fill="#df7126"/>
+    <rect x="8" y="12" width="4" height="4" fill="#df7126"/>
+    
+    <!-- u -->
+    <rect x="20" y="4" width="4" height="4" fill="#c78640"/>
+    <rect x="28" y="4" width="4" height="4" fill="#c78640"/>
+    <rect x="20" y="8" width="4" height="4" fill="#c78640"/>
+    <rect x="28" y="8" width="4" height="4" fill="#c78640"/>
+    <rect x="20" y="12" width="4" height="4" fill="#c78640"/>
+    <rect x="24" y="12" width="4" height="4" fill="#c78640"/>
+    <rect x="28" y="12" width="4" height="4" fill="#c78640"/>
+    
+    <!-- n -->
+    <rect x="32" y="4" width="4" height="4" fill="#99e550"/>
+    <rect x="40" y="4" width="4" height="4" fill="#99e550"/>
+    <rect x="32" y="8" width="4" height="4" fill="#99e550"/>
+    <rect x="36" y="8" width="4" height="4" fill="#99e550"/>
+    <rect x="40" y="8" width="4" height="4" fill="#99e550"/>
+    <rect x="32" y="12" width="4" height="4" fill="#99e550"/>
+    <rect x="40" y="12" width="4" height="4" fill="#99e550"/>
+  </g>
+  
+  <!-- Sparkles -->
+  <rect x="15" y="10" width="2" height="2" fill="#ffffff" fill-opacity="0.9"/>
+  <rect x="47" y="15" width="2" height="2" fill="#ffffff" fill-opacity="0.9"/>
+  <rect x="30" y="48" width="2" height="2" fill="#ffffff" fill-opacity="0.9"/>
+  <rect x="52" y="40" width="2" height="2" fill="#ffffff" fill-opacity="0.9"/>
+</svg> 
