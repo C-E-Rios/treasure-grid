@@ -103,17 +103,13 @@ const GameBoard: React.FC = () => {
 
             <div className="hidden h-20 w-px bg-gray-800 md:block" />
 
-            <div className="flex flex-1 flex-col items-center justify-center">
-              <div className="mb-2 flex items-center">
-                <Coins className="mr-2 text-cyan-500" size={20} />
-                <span className="font-bold text-lg">Cost to Reveal</span>
-              </div>
-              <RevealCost
-                gameManagerAddress={GAME_MANAGER_ADDRESS}
-                gameManagerABI={gameManagerABI}
-                refreshTrigger={costRefreshTrigger}
-              />
-            </div>
+            <RevealCost
+              gameManagerAddress={GAME_MANAGER_ADDRESS}
+              gameManagerABI={gameManagerABI}
+              refreshTrigger={costRefreshTrigger}
+              isMinting={isMinting}
+              mintingWallet={mintingWallet}
+            />
           </div>
         </div>
 

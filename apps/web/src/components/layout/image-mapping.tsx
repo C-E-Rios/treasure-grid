@@ -55,7 +55,22 @@ export const getMysteryIcon = (): GameIconComponent => {
             "0 4px 15px rgba(0, 0, 0, 0.3), inset 0 2px 4px rgba(255, 255, 255, 0.1), inset 0 -4px 8px rgba(0, 0, 0, 0.2)",
         }}
       >
-        <div className="text-4xl text-gray-400 opacity-60">?</div>
+        <div
+          className="relative mb-2 overflow-hidden rounded-full"
+          style={{
+            width: size,
+            height: size,
+            boxShadow:
+              "0 4px 15px rgba(0, 0, 0, 0.3), inset 0 0 0 2px rgba(255, 255, 255, 0.2)",
+          }}
+        >
+          <img
+            src={`/character-icons/anon.jpeg`}
+            alt="Unknown"
+            className="h-full w-full object-cover"
+          />
+          <div className="pointer-events-none absolute inset-0" />
+        </div>
       </div>
     </div>
   )

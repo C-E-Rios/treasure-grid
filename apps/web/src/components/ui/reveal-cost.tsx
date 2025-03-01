@@ -3,17 +3,23 @@
 import { useAccount, usePublicClient } from "wagmi"
 import { useState, useEffect, useCallback } from "react"
 import { formatEther } from "viem"
+import { Coins } from "lucide-react"
+import { useTwitterHandle } from "@/hooks/useTwitterHandle"
 
 interface RevealCostProps {
   gameManagerAddress: string
   gameManagerABI: any
   refreshTrigger?: number
+  isMinting: boolean
+  mintingWallet: string | null
 }
 
 export function RevealCost({
   gameManagerAddress,
   gameManagerABI,
   refreshTrigger = 0,
+  isMinting,
+  mintingWallet,
 }: RevealCostProps) {
   const { address } = useAccount()
   const publicClient = usePublicClient()
@@ -21,6 +27,10 @@ export function RevealCost({
   const [loading, setLoading] = useState(false)
   const [reveals, setReveals] = useState<number>(0)
   const BASE_COST = 0.1
+
+  const { twitterHandle, isLoading: isTwitterHandleLoading } = useTwitterHandle(
+    address ?? null,
+  )
 
   const fetchRevealCost = useCallback(async () => {
     if (!publicClient || !address) {
@@ -98,25 +108,49 @@ export function RevealCost({
     }
   }, [refreshTrigger, fetchRevealCost])
 
-  if (!address) {
-    return (
-      <div className="text-center">
-        <p className="text-gray-400 text-sm">
-          Connect wallet to see reveal cost
-        </p>
-      </div>
-    )
-  }
-
   return (
-    <div className="text-center">
-      {loading ? (
-        <p className="text-gray-400 text-sm">Loading...</p>
-      ) : (
-        <div>
-          <p className="font-bold text-2xl text-cyan-400">{cost} ETH</p>
-          <div className="mt-1 text-gray-400 text-xs">{getCostBreakdown()}</div>
-        </div>
+    <div className="flex flex-1 flex-col items-center justify-center">
+      {isMinting && mintingWallet && twitterHandle && (
+        <>
+          <div className="mb-2 flex items-center">
+            <div className="flex items-center">
+              <Coins className="mr-2 text-cyan-500" size={20} />
+              <span className="font-bold text-lg">Minting in Progress</span>
+            </div>
+          </div>
+
+          <div className="text-center">
+            <p className="font-bold text-2xl text-cyan-400">@{twitterHandle}</p>
+            <p className="font-bold text-cyan-800 text-xs">
+              {mintingWallet.slice(0, 6)}...
+              {mintingWallet.slice(-4)}
+            </p>
+          </div>
+        </>
+      )}
+
+      {!isMinting && (
+        <>
+          <div className="mb-2 flex items-center">
+            <div className="flex items-center">
+              <Coins className="mr-2 text-cyan-500" size={20} />
+              <span className="font-bold text-lg">Cost to Reveal</span>
+            </div>
+          </div>
+
+          <div className="text-center">
+            {loading ? (
+              <p className="text-gray-400 text-sm">Loading...</p>
+            ) : (
+              <div>
+                <p className="font-bold text-2xl text-cyan-400">{cost} ETH</p>
+                <div className="mt-1 text-gray-400 text-xs">
+                  {getCostBreakdown()}
+                </div>
+              </div>
+            )}
+          </div>
+        </>
       )}
     </div>
   )
