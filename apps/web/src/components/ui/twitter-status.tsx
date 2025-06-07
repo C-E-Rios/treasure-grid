@@ -12,7 +12,7 @@ export function TwitterStatus() {
     return (
       <Badge
         variant="outline"
-        className="pixel-borders animate-pulse rounded-none border-2 border-primary"
+        className="animate-pulse rounded-none border-2 border-primary bg-transparent text-primary shadow-[0_0_10px_var(--primary)]"
       >
         LOADING...
       </Badge>
@@ -24,7 +24,7 @@ export function TwitterStatus() {
   }
 
   return (
-    <Badge className="pixel-borders rounded-none border-2 border-primary bg-accent text-accent-foreground hover:brightness-110">
+    <Badge className="rounded-none border-2 border-secondary bg-secondary text-secondary-foreground shadow-[0_0_15px_var(--secondary)]">
       <svg
         xmlns="http://www.w3.org/2000/svg"
         width="14"
@@ -35,12 +35,12 @@ export function TwitterStatus() {
         strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
-        className="pixelated mr-1"
-        style={{ imageRendering: "pixelated" }}
+        className="mr-1"
+        style={{ filter: "drop-shadow(0 0 5px var(--secondary-foreground))" }}
       >
         <path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z" />
       </svg>
-      <span className="pixel-text text-xs uppercase">@{twitterHandle}</span>
+      <span className="text-xs uppercase">@{twitterHandle}</span>
     </Badge>
   )
 }

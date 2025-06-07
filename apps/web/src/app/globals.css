@@ -16,42 +16,44 @@
   --font-sans: "PressStart2P", monospace;
   --font-mono: "PressStart2P", monospace;
 
-  /* Pixel Art Color Palette - Limited to 16 colors */
-  --background: #222034;
-  --foreground: #fbf5ef;
-  --card: #343b58;
-  --card-foreground: #fbf5ef;
-  --popover: #343b58;
-  --popover-foreground: #fbf5ef;
-  --primary: #f6757a;
-  --primary-foreground: #fbf5ef;
-  --secondary: #3a4466;
-  --secondary-foreground: #fbf5ef;
-  --muted: #494d7e;
-  --muted-foreground: #b5c4e3;
-  --accent: #c78640;
-  --accent-foreground: #fbf5ef;
-  --destructive: #e43b44;
-  --destructive-foreground: #fbf5ef;
-  --border: #534b7e;
-  --input: #343b58;
-  --ring: #54a5c4;
-  --chart-1: #54a5c4;
-  --chart-2: #99e550;
-  --chart-3: #df7126;
-  --chart-4: #5a6ee1;
-  --chart-5: #9e2835;
+  /* Cyberpunk Neon Arcade Palette */
+  --background: #0d0c1d;
+  --foreground: #e0fbfc;
+  --card: #1a1a2e;
+  --card-foreground: #e0fbfc;
+  --popover: #1a1a2e;
+  --popover-foreground: #e0fbfc;
+  --primary: #ff00ff;
+  --primary-foreground: #0d0c1d;
+  --secondary: #00ffff;
+  --secondary-foreground: #0d0c1d;
+  --muted: #4a4a6a;
+  --muted-foreground: #9fa4b3;
+  --accent: #39ff14;
+  --accent-foreground: #0d0c1d;
+  --destructive: #ff1b1b;
+  --destructive-foreground: #e0fbfc;
+  --border: #2a1b3d;
+  --input: #1a1a2e;
+  --ring: #00a8f3;
+
+  /* Chart colors */
+  --chart-1: #00ffff;
+  --chart-2: #39ff14;
+  --chart-3: #ff00ff;
+  --chart-4: #f4d35e;
+  --chart-5: #ff1b1b;
 
   /* Pixelated UI properties */
   --radius: 0px;
-  --sidebar: #31323d;
-  --sidebar-foreground: #fbf5ef;
-  --sidebar-primary: #54a5c4;
-  --sidebar-primary-foreground: #fbf5ef;
-  --sidebar-accent: #494d7e;
-  --sidebar-accent-foreground: #fbf5ef;
-  --sidebar-border: #534b7e;
-  --sidebar-ring: #54a5c4;
+  --sidebar: #121224;
+  --sidebar-foreground: #e0fbfc;
+  --sidebar-primary: #ff00ff;
+  --sidebar-primary-foreground: #0d0c1d;
+  --sidebar-accent: #39ff14;
+  --sidebar-accent-foreground: #0d0c1d;
+  --sidebar-border: #2a1b3d;
+  --sidebar-ring: #00a8f3;
 
   /* Derived theme values - no rounded corners for pixel art */
   --radius-sm: 0px;
@@ -82,40 +84,40 @@
   }
 }
 
-/* Dark mode colors - pixel art dark theme */
+/* Dark mode colors - Cyberpunk Neon Arcade */
 .dark {
-  --background: #0f0f1b;
-  --foreground: #f0f6f0;
-  --card: #222034;
-  --card-foreground: #f0f6f0;
-  --popover: #222034;
-  --popover-foreground: #f0f6f0;
-  --primary: #5a6ee1;
-  --primary-foreground: #f0f6f0;
-  --secondary: #272736;
-  --secondary-foreground: #f0f6f0;
-  --muted: #323246;
-  --muted-foreground: #858aa0;
-  --accent: #df7126;
-  --accent-foreground: #f0f6f0;
-  --destructive: #e43b44;
-  --destructive-foreground: #f0f6f0;
-  --border: #3e3b65;
-  --input: #222034;
-  --ring: #54a5c4;
-  --chart-1: #54a5c4;
-  --chart-2: #99e550;
-  --chart-3: #df7126;
-  --chart-4: #5a6ee1;
-  --chart-5: #9e2835;
-  --sidebar: #1a1a2e;
-  --sidebar-foreground: #f0f6f0;
-  --sidebar-primary: #54a5c4;
-  --sidebar-primary-foreground: #f0f6f0;
-  --sidebar-accent: #323246;
-  --sidebar-accent-foreground: #f0f6f0;
-  --sidebar-border: #3e3b65;
-  --sidebar-ring: #54a5c4;
+  --background: #0d0c1d;
+  --foreground: #e0fbfc;
+  --card: #1a1a2e;
+  --card-foreground: #e0fbfc;
+  --popover: #1a1a2e;
+  --popover-foreground: #e0fbfc;
+  --primary: #ff00ff;
+  --primary-foreground: #0d0c1d;
+  --secondary: #00ffff;
+  --secondary-foreground: #0d0c1d;
+  --muted: #4a4a6a;
+  --muted-foreground: #9fa4b3;
+  --accent: #39ff14;
+  --accent-foreground: #0d0c1d;
+  --destructive: #ff1b1b;
+  --destructive-foreground: #e0fbfc;
+  --border: #4f4f7a; /* A slightly lighter border for dark mode */
+  --input: #1a1a2e;
+  --ring: #00a8f3;
+  --chart-1: #00ffff;
+  --chart-2: #39ff14;
+  --chart-3: #ff00ff;
+  --chart-4: #f4d35e;
+  --chart-5: #ff1b1b;
+  --sidebar: #121224;
+  --sidebar-foreground: #e0fbfc;
+  --sidebar-primary: #ff00ff;
+  --sidebar-primary-foreground: #0d0c1d;
+  --sidebar-accent: #39ff14;
+  --sidebar-accent-foreground: #0d0c1d;
+  --sidebar-border: #2a1b3d;
+  --sidebar-ring: #00a8f3;
 }
 
 @layer base {
@@ -126,14 +128,11 @@
   }
 
   body {
-    background-color: var(--background);
+    background-color: #32305b;
     color: var(--foreground);
     font-family: var(--font-sans);
-    -webkit-font-smoothing: none;
-    -moz-osx-font-smoothing: never;
-    background-image: url("/backgrounds/pixel-bg.svg");
-    background-size: 64px 64px;
-    background-repeat: repeat;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     position: relative;
   }
 
@@ -144,11 +143,7 @@
     left: 0;
     width: 100%;
     height: 100%;
-    background: linear-gradient(
-      135deg,
-      rgba(90, 110, 225, 0.1) 0%,
-      rgba(228, 59, 68, 0.1) 100%
-    );
+    background: #32305b;
     z-index: -1;
     pointer-events: none;
   }

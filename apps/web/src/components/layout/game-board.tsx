@@ -4,37 +4,29 @@ import React, { useEffect, useState } from "react"
 import { useAccount } from "wagmi"
 import { useSearchParams, useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Trophy, Coins, Star } from "lucide-react"
+import { Trophy, Coins, Star, Info } from "lucide-react" // Added Info icon
 import Image from "next/image"
 
-import GridWrapper from "./grid"
-import { ConnectWallet } from "@/components/ui/connect-wallet"
-import { ConnectTwitter } from "@/components/ui/connect-twitter"
-import { TwitterStatus } from "@/components/ui/twitter-status"
-import { WinNotification } from "@/components/ui/win-notification"
-import { RevealCost } from "@/components/ui/reveal-cost"
-import { useGrid } from "@/hooks/useGrid"
-import { GAME_MANAGER_ADDRESS } from "@/lib/constants"
-import { gameManagerABI } from "@/lib/contractABI"
+// Assuming your UI components are structured like this:
+import { ConnectWallet } from "@/components/ui/connect-wallet" // Your existing component
+import { ConnectTwitter } from "@/components/ui/connect-twitter" // Your existing component
+import { TwitterStatus } from "@/components/ui/twitter-status" // Your existing component
+import { WinNotification } from "@/components/ui/win-notification" // Your existing component
+import { RevealCost } from "@/components/ui/reveal-cost" // Your existing component
+// import Logo from "@/components/ui/Logo" // Using the updated Logo component
 
-const GRID_SIZE = 36
+import ThreeJsGame from "@/components/layout/game" // The new Three.js game component
+import { useGrid } from "@/hooks/useGrid" // Your existing hook
+import { GAME_MANAGER_ADDRESS } from "@/lib/constants" // Your existing constants
+import { gameManagerABI } from "@/lib/contractABI" // Your existing ABI
+
+const GRID_SIZE = 36 // 6x6 grid
 const GRID_WIDTH = 6
-
-// Create random star positions for background effect
-const generateStars = (count: number) => {
-  return Array.from({ length: count }).map(() => ({
-    top: `${Math.random() * 100}%`,
-    left: `${Math.random() * 100}%`,
-    delay: Math.random() * 3,
-  }))
-}
 
 const GameBoard: React.FC = () => {
   const { address } = useAccount()
   const searchParams = useSearchParams()
   const router = useRouter()
-  // Generate stars for background
-  const [stars] = useState(() => generateStars(25))
 
   const {
     gridState,
@@ -45,16 +37,17 @@ const GameBoard: React.FC = () => {
     costRefreshTrigger,
     fetchGrid,
     fetchPrizePool,
-    handleSquareClick,
-    pendingRevealIndex,
-    isMinting,
+    handleSquareClick, // This will be passed to ThreeJsGame
+    pendingRevealIndex, // This will be passed to ThreeJsGame
+    isMinting, // This will contribute to an 'isInteracting' prop for ThreeJsGame
     mintingWallet,
-    resetMintingState,
+    resetMintingState, // Potentially called after ThreeJsGame win sequence
     showWinNotification,
     setShowWinNotification,
     isTwitterConnected,
     checkTwitterConnection,
     isUserAllowed,
+    // winningLine, // Assuming useGrid provides this for win condition logic
   } = useGrid(GRID_SIZE)
 
   useEffect(() => {
@@ -63,7 +56,7 @@ const GameBoard: React.FC = () => {
 
     if (auth === "success" && username) {
       toast.success(`Twitter account @${username} connected successfully!`)
-      router.replace("/")
+      router.replace("/") // Use router.push("/") or router.replace("/") as appropriate
       checkTwitterConnection()
     }
   }, [searchParams, router, checkTwitterConnection])
@@ -73,138 +66,156 @@ const GameBoard: React.FC = () => {
     fetchPrizePool()
   }, [fetchGrid, fetchPrizePool, address])
 
+  // Callback for ThreeJsGame when its internal win animations are complete
+  const handleThreeJsWinSequenceComplete = (amountWon: number) => {
+    // The winAmount should already be set by useGrid after a successful reveal/win.
+    // This callback is mainly to sync the WinNotification display.
+    console.log(
+      "ThreeJsGame win sequence complete. Showing notification for amount:",
+      amountWon,
+    )
+    setShowWinNotification(true)
+    // Potentially trigger costRefreshTrigger or other state resets here if needed
+  }
+
+  const isGameInteractionDisabled = isMinting || loadingGrid
+
   return (
-    <div className="relative min-h-screen p-4 text-foreground">
-      {/* Star background effect */}
-      {stars.map((star, index) => (
-        <div
-          key={index}
-          className="star-pixel absolute"
-          style={{
-            top: star.top,
-            left: star.left,
-            animationDelay: `${star.delay}s`,
-          }}
-        />
-      ))}
+    <div className="relative text-foreground">
+      {/* All starfield rendering logic has been removed. */}
 
-      <div className="mx-auto max-w-6xl">
-        <div className="pixel-borders theme-primary mb-8 rounded-none border-2 border-primary bg-card p-5">
-          <div className="mb-4 flex justify-center">
-            <div className="relative h-[65px] w-[250px]">
-              <Image
-                src="/logo/tonto-fun-logo.svg"
-                alt="tonto.fun"
-                width={250}
-                height={65}
-                className="pixelated hover:animate-[hover_2s_ease-in-out_infinite]"
-                priority
-              />
-            </div>
-          </div>
-          <div className="flex flex-1 justify-center pb-5">
+      {/* HEADER */}
+      <header className="relative z-10 w-full border-primary/30 border-b bg-black/30 p-4 backdrop-blur-sm">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {/* Wallet & Twitter Section */}
+          <div className="flex flex-col items-center gap-2 md:items-start">
             <ConnectWallet />
-          </div>
-
-          <div className="flex flex-1 justify-center">
             {address && !isTwitterConnected ? (
               <ConnectTwitter onConnected={checkTwitterConnection} />
             ) : isTwitterConnected ? (
               <TwitterStatus />
             ) : (
-              <div className="py-2 text-muted-foreground text-xs">
-                Connect your wallet to link Twitter
+              <div className="font-mono text-muted-foreground text-xs">
+                Connect wallet to link Twitter/X
               </div>
             )}
           </div>
-        </div>
 
-        <div className="pixel-borders theme-accent mb-8 rounded-none border-2 border-accent bg-card p-4">
-          <div className="flex flex-col items-center justify-center gap-6 md:flex-row">
-            <div className="flex flex-1 flex-col items-center justify-center">
-              <div className="mb-2 flex items-center">
-                <Trophy className="mr-2 animate-pulse text-accent" size={24} />
-                <span className="pixel-text font-bold text-accent text-sm">
-                  PRIZE POOL
-                </span>
-              </div>
-              <div className="text-center">
-                <p className="pixel-text font-bold text-2xl text-accent">
-                  {prizePool} ETH
-                </p>
-                <p className="mt-1 text-accent-foreground text-xs">
-                  {isBoardFull
-                    ? "Board is full! Next reveal will reset."
-                    : `${gridState.filter((s) => s.revealed).length} of ${GRID_SIZE} squares revealed`}
-                </p>
-              </div>
+          {/* Prize Pool - Center */}
+          <div className="flex flex-col items-center justify-center">
+            <div className="mb-2 flex items-center">
+              <Trophy
+                className="mr-2 animate-pulse text-accent"
+                size={20}
+                style={{ filter: "drop-shadow(0 0 5px currentColor)" }}
+              />
+              <span className="font-bold text-accent text-sm uppercase tracking-wider">
+                Prize Pool
+              </span>
             </div>
-
-            <div className="hidden h-20 w-px bg-accent opacity-30 md:block" />
-
-            <RevealCost
-              gameManagerAddress={GAME_MANAGER_ADDRESS}
-              gameManagerABI={gameManagerABI}
-              refreshTrigger={costRefreshTrigger}
-              isMinting={isMinting}
-              mintingWallet={mintingWallet}
-            />
-          </div>
-        </div>
-
-        {!address && (
-          <div className="pixel-borders theme-info mb-8 rounded-none border-2 border-chart-1 bg-card p-4 text-center">
-            <p className="pixel-text flex items-center justify-center text-foreground text-sm">
-              <Star className="mr-2 text-chart-1" size={18} />
-              CONNECT WALLET TO PLAY
-              <Star className="ml-2 text-chart-1" size={18} />
+            <p
+              className="font-bold text-2xl text-accent"
+              style={{ textShadow: "0 0 8px currentColor" }}
+            >
+              {prizePool} ETH
+            </p>
+            <p className="font-mono text-muted-foreground text-sm">
+              {isBoardFull
+                ? "Board full! Next reveal resets."
+                : `${
+                    gridState.filter((s) => s.revealed).length
+                  } / ${GRID_SIZE} revealed`}
             </p>
           </div>
-        )}
 
-        {address && !isTwitterConnected && (
-          <div className="pixel-borders theme-warning mb-8 rounded-none border-2 border-chart-3 bg-card p-4 text-center">
-            <p className="pixel-text text-foreground text-sm">
-              CONNECT TWITTER/X TO PLAY
-            </p>
-          </div>
-        )}
-
-        {address && isTwitterConnected && !isUserAllowed && (
-          <div className="pixel-borders theme-danger mb-8 rounded-none border-2 border-destructive bg-card p-4 text-center">
-            <p className="pixel-text text-foreground text-sm">
-              YOU ARE NOT ALLOWED TO PLAY
-            </p>
-          </div>
-        )}
-
-        {address && isTwitterConnected && isUserAllowed && (
-          <div className="relative">
-            <div className="-inset-1 absolute bg-gradient-to-r from-primary via-accent to-chart-2 opacity-75 blur" />
-            <div className="relative">
-              <GridWrapper
-                gridState={gridState}
-                loadingGrid={loadingGrid}
-                handleSquareClick={handleSquareClick}
+          {/* Reveal Cost - Right */}
+          <div className="flex items-center justify-center md:justify-end">
+            <div className="rounded-md border border-primary/50 bg-card/50 p-3 shadow-[0_0_15px_var(--primary)]">
+              <RevealCost
+                gameManagerAddress={GAME_MANAGER_ADDRESS}
+                gameManagerABI={gameManagerABI}
+                refreshTrigger={costRefreshTrigger}
                 isMinting={isMinting}
-                pendingRevealIndex={pendingRevealIndex}
-                gridWidth={GRID_WIDTH}
+                mintingWallet={mintingWallet}
               />
             </div>
           </div>
-        )}
+        </div>
 
-        <footer className="mt-12 text-center text-muted-foreground text-xs">
-          <div className="pixel-text mt-8">
-            tonto.fun © {new Date().getFullYear()}
+        {/* Status Messages */}
+        {!address && (
+          <div className="mt-4 bg-accent/20 p-3 text-center">
+            <p className="flex items-center justify-center text-accent text-sm uppercase">
+              <Star className="mr-2" size={16} />
+              Connect Wallet to Play
+              <Star className="ml-2" size={16} />
+            </p>
           </div>
-        </footer>
-      </div>
+        )}
+        {address && !isTwitterConnected && (
+          <div className="mt-4 bg-yellow-500/20 p-3 text-center">
+            <p className="flex items-center justify-center text-sm text-yellow-400 uppercase">
+              <Info className="mr-2" size={16} />
+              Connect Twitter/X to Play
+            </p>
+          </div>
+        )}
+        {address && isTwitterConnected && !isUserAllowed && (
+          <div className="mt-4 bg-destructive/20 p-3 text-center">
+            <p className="text-destructive text-sm uppercase">
+              Account Not Authorized For Gameplay
+            </p>
+          </div>
+        )}
+      </header>
+
+      {/* MAIN GAME AREA */}
+      <main className="relative w-full">
+        {address && isTwitterConnected && isUserAllowed ? (
+          <div className="p-4">
+            <div className="relative mx-auto max-w-7xl">
+              <div className="relative h-[900px] w-full overflow-hidden rounded-lg">
+                <ThreeJsGame
+                  gridState={gridState}
+                  loadingGrid={loadingGrid}
+                  onCardClick={handleSquareClick}
+                  isInteracting={isGameInteractionDisabled}
+                  pendingRevealIndex={pendingRevealIndex}
+                  onWinSequenceComplete={handleThreeJsWinSequenceComplete}
+                  winAmount={Number(winAmount)}
+                  gridWidth={GRID_WIDTH}
+                />
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="flex min-h-[400px] items-center justify-center p-8">
+            <div className="text-center">
+              <h2 className="mb-4 font-bold text-2xl text-primary">
+                Ready to Play?
+              </h2>
+              <p className="text-muted-foreground">
+                Connect your wallet and Twitter to start revealing cards
+              </p>
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* FOOTER */}
+      <footer className="relative z-10 bg-black/30 p-6 text-center backdrop-blur-sm">
+        <div className="font-mono text-muted-foreground text-sm">
+          tonto.fun © {new Date().getFullYear()}
+        </div>
+      </footer>
 
       <WinNotification
-        prize={winAmount}
+        prize={Number(winAmount)}
         isOpen={showWinNotification}
-        onClose={() => setShowWinNotification(false)}
+        onClose={() => {
+          setShowWinNotification(false)
+          resetMintingState()
+        }}
       />
     </div>
   )

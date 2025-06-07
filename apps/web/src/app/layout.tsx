@@ -36,10 +36,11 @@ export default function RootLayout({ children }: RootLayoutProps) {
 
       <body
         className={cn(
-          "min-h-screen bg-background font-sans antialiased",
+          "min-h-screen font-sans antialiased",
           geistMono.variable,
           geistSans.variable,
         )}
+        style={{ backgroundColor: "#0d0c1d" }}
       >
         <Providers attribute="class" defaultTheme="system" enableSystem>
           {children}

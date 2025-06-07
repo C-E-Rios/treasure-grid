@@ -121,7 +121,7 @@ export function ConnectTwitter({ onConnected }: ConnectTwitterProps) {
     <div className="flex flex-col items-center gap-2">
       {isTwitterConnected ? (
         <div className="flex flex-col items-center gap-2">
-          <div className="flex items-center gap-2 text-white">
+          <div className="flex items-center gap-2 text-foreground">
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="16"
@@ -132,7 +132,8 @@ export function ConnectTwitter({ onConnected }: ConnectTwitterProps) {
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="text-blue-400"
+              className="text-secondary"
+              style={{ filter: "drop-shadow(0 0 5px var(--secondary))" }}
             >
               <path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z" />
             </svg>
@@ -143,6 +144,7 @@ export function ConnectTwitter({ onConnected }: ConnectTwitterProps) {
             size="sm"
             onClick={handleDisconnect}
             disabled={isLoading}
+            className="border-destructive/70 bg-transparent text-destructive shadow-[0_0_10px_var(--destructive)] transition-all hover:bg-destructive hover:text-destructive-foreground"
           >
             {isLoading ? "Disconnecting..." : "Disconnect Twitter"}
           </Button>
@@ -151,7 +153,7 @@ export function ConnectTwitter({ onConnected }: ConnectTwitterProps) {
         <Button
           onClick={handleTwitterConnect}
           disabled={isLoading}
-          className="bg-blue-400 text-white hover:bg-blue-500"
+          className="bg-secondary text-secondary-foreground shadow-[0_0_15px_var(--secondary)] transition-all hover:brightness-125"
         >
           {isLoading ? "Connecting..." : "Connect Twitter"}
         </Button>

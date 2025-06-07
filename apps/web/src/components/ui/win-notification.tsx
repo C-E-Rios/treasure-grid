@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button"
 import confetti from "canvas-confetti"
 
 interface WinNotificationProps {
-  prize: string
+  prize: number
   isOpen: boolean
   onClose: () => void
 }
@@ -62,20 +62,23 @@ export function WinNotification({
 
   return (
     <Drawer open={isOpen} onOpenChange={onClose}>
-      <DrawerContent className="pixel-borders bottom-[40vh] mx-auto max-h-[60vh] max-w-md rounded-none border-2 border-primary bg-card">
+      <DrawerContent className="mx-auto max-h-[60vh] max-w-md rounded-none border-2 border-primary bg-card shadow-[0_0_20px_var(--primary)]">
         <div className="mx-auto w-full max-w-sm">
           <DrawerHeader>
-            <DrawerTitle className="pixel-text text-center font-bold text-accent text-xl">
+            <DrawerTitle
+              className="text-center font-bold text-accent text-xl"
+              style={{ textShadow: "0 0 8px var(--accent)" }}
+            >
               CONGRATULATIONS!
             </DrawerTitle>
-            <div className="mx-auto my-4 flex h-16 w-16 items-center justify-center border-2 border-accent bg-secondary">
+            <div className="mx-auto my-4 flex h-16 w-16 items-center justify-center border-2 border-accent bg-secondary shadow-[0_0_10px_var(--accent)]">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
-                className="pixelated h-10 w-10 text-accent"
+                className="h-10 w-10 text-accent"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
-                style={{ imageRendering: "pixelated" }}
+                style={{ filter: "drop-shadow(0 0 5px var(--accent))" }}
               >
                 <path
                   strokeLinecap="round"
@@ -88,8 +91,11 @@ export function WinNotification({
           </DrawerHeader>
 
           <div className="px-4 pb-4 text-center">
-            <p className="pixel-text mb-2 text-sm">YOU WON THE PRIZE!</p>
-            <p className="pixel-text mb-6 font-bold text-accent text-xl">
+            <p className="mb-2 text-foreground text-sm">YOU WON THE PRIZE!</p>
+            <p
+              className="mb-6 font-bold text-accent text-xl"
+              style={{ textShadow: "0 0 8px var(--accent)" }}
+            >
               {prize} ETH
             </p>
           </div>
@@ -97,7 +103,7 @@ export function WinNotification({
           <DrawerFooter>
             <Button
               onClick={onClose}
-              className="w-full bg-accent text-accent-foreground hover:brightness-110"
+              className="w-full bg-accent text-accent-foreground shadow-[0_0_15px_var(--accent)] transition-all hover:brightness-125"
             >
               AWESOME!
             </Button>

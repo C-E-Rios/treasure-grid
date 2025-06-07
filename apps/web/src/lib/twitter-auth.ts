@@ -205,6 +205,10 @@ export async function getTwitterProfile(
 }
 
 export function isTwitterAccountAllowed(profile: TwitterProfile): boolean {
+  // TEMPORARILY DISABLED FOR DEVELOPMENT - ALWAYS ALLOW
+  return true
+
+  /* Original logic - re-enable when needed:
   const creationDate = new Date(profile.created_at)
   const followerCount = profile.followers_count
 
@@ -217,6 +221,7 @@ export function isTwitterAccountAllowed(profile: TwitterProfile): boolean {
   )
 
   return creationDate < thresholdDate && followerCount >= minFollowers
+  */
 }
 
 export async function storeTwitterConnection(

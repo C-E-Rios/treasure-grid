@@ -108,27 +108,36 @@ export function RevealCost({
   }, [refreshTrigger, fetchRevealCost])
 
   return (
-    <div className="pixel-borders flex flex-1 flex-col items-center justify-center border-2 border-primary p-4">
+    <div className="flex flex-1 flex-col items-center justify-center rounded-md border-2 border-primary/70 bg-card/50 p-4 shadow-[0_0_20px_var(--primary)]">
       {isMinting && mintingWallet && twitterHandle && (
         <>
           <div className="mb-2 flex items-center">
             <div className="flex items-center">
               <Coins
-                className="pixelated mr-2 text-accent"
+                className="mr-2 text-accent"
                 size={20}
-                style={{ imageRendering: "pixelated" }}
+                style={{ filter: "drop-shadow(0 0 5px var(--accent))" }}
               />
-              <span className="pixel-text font-bold text-sm uppercase">
+              <span
+                className="font-bold text-sm uppercase"
+                style={{ textShadow: "0 0 5px var(--accent)" }}
+              >
                 MINTING IN PROGRESS
               </span>
             </div>
           </div>
 
           <div className="text-center">
-            <p className="pixel-text font-bold text-accent text-xl">
+            <p
+              className="font-bold text-accent text-xl"
+              style={{ textShadow: "0 0 8px var(--accent)" }}
+            >
               @{twitterHandle}
             </p>
-            <p className="pixel-text font-bold text-primary text-xs">
+            <p
+              className="font-bold text-primary text-xs"
+              style={{ textShadow: "0 0 5px var(--primary)" }}
+            >
               {mintingWallet.slice(0, 6)}...
               {mintingWallet.slice(-4)}
             </p>
@@ -141,11 +150,14 @@ export function RevealCost({
           <div className="mb-2 flex items-center">
             <div className="flex items-center">
               <Coins
-                className="pixelated mr-2 text-accent"
+                className="mr-2 text-accent"
                 size={20}
-                style={{ imageRendering: "pixelated" }}
+                style={{ filter: "drop-shadow(0 0 5px var(--accent))" }}
               />
-              <span className="pixel-text font-bold text-sm uppercase">
+              <span
+                className="font-bold text-sm uppercase"
+                style={{ textShadow: "0 0 5px var(--accent)" }}
+              >
                 COST TO REVEAL
               </span>
             </div>
@@ -153,15 +165,18 @@ export function RevealCost({
 
           <div className="text-center">
             {loading ? (
-              <p className="pixel-text animate-pulse text-primary-foreground text-sm">
+              <p className="animate-pulse text-foreground text-sm">
                 LOADING...
               </p>
             ) : (
               <div>
-                <p className="pixel-text font-bold text-accent text-xl">
+                <p
+                  className="font-bold text-accent text-xl"
+                  style={{ textShadow: "0 0 8px var(--accent)" }}
+                >
                   {cost} ETH
                 </p>
-                <div className="pixel-text mt-1 text-primary-foreground text-xs uppercase">
+                <div className="mt-1 text-muted-foreground text-xs uppercase">
                   {getCostBreakdown()}
                 </div>
               </div>
