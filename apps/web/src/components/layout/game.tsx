@@ -35,6 +35,7 @@ interface GameInstance {
     row: number
     col: number
   }[]
+  interactionOverlay: THREE.Mesh
   activeParticles: THREE.Points[]
   gameActiveThreeJS: boolean
   animationFrameId?: number
@@ -86,12 +87,12 @@ const FUSE_ANIMATION_DURATION_PER_CARD = 120
 const FUSE_FLASH_COLOR = new THREE.Color(0xffffff)
 const NON_WINNING_FADE_DURATION = 350
 const NEON_COLORS = [
-  new THREE.Color(0xff00ff), // Magenta (primary)
-  new THREE.Color(0x00ffff), // Cyan (secondary)
-  new THREE.Color(0x39ff14), // Lime green (accent)
-  new THREE.Color(0xf4d35e), // Yellow
-  new THREE.Color(0xff1b1b), // Red (destructive)
-  new THREE.Color(0x00a8f3), // Blue (ring)
+  new THREE.Color(0xea00d9), // Vibrant Pink
+  new THREE.Color(0x00bfff), // Electric Blue
+  new THREE.Color(0x00ff7f), // Spring Green
+  new THREE.Color(0xfff000), // Bright Yellow
+  new THREE.Color(0xbf40bf), // Lavender Purple
+  new THREE.Color(0xff6a00), // Neon Orange
 ]
 const FACE_DOWN_EMISSIVE_GRID_COLOR = 0x00ffff // Cyan
 const FACE_DOWN_BASE_COLOR = 0x0d0c1d // Dark background
@@ -169,36 +170,12 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
     )
 
     const createOriginalFaceDownMaterialInternal = () => {
-      const canvas = document.createElement("canvas")
-      canvas.width = 64
-      canvas.height = 64
-      const context = canvas.getContext("2d")!
-      context.fillStyle = `#${FACE_DOWN_BASE_COLOR.toString(16).padStart(6, "0")}`
-      context.fillRect(0, 0, 64, 64)
-      context.strokeStyle = `#${FACE_DOWN_EMISSIVE_GRID_COLOR.toString(16).padStart(6, "0")}`
-      context.lineWidth = 2.5
-      context.shadowColor = `#${FACE_DOWN_EMISSIVE_GRID_COLOR.toString(16).padStart(6, "0")}`
-      context.shadowBlur = 8
-      for (let i = 0; i < 64; i += 10) {
-        context.beginPath()
-        context.moveTo(i, 0)
-        context.lineTo(i, 64)
-        context.stroke()
-        context.beginPath()
-        context.moveTo(0, i)
-        context.lineTo(64, i)
-        context.stroke()
-      }
-      const texture = new THREE.CanvasTexture(canvas)
-      texture.wrapS = THREE.RepeatWrapping
-      texture.wrapT = THREE.RepeatWrapping
-      texture.repeat.set(1.5, 1.5)
       return new THREE.MeshStandardMaterial({
-        map: texture,
-        roughness: 0.3, // Slightly more rough for better definition
-        metalness: 0.5, // Reduced metalness
+        color: FACE_DOWN_BASE_COLOR,
+        roughness: 0.3,
+        metalness: 0.5,
         emissive: FACE_DOWN_EMISSIVE_GRID_COLOR,
-        emissiveIntensity: 0.8, // Reduced neon emissive intensity
+        emissiveIntensity: 0.8,
       })
     }
     inst.originalFaceDownMaterial = createOriginalFaceDownMaterialInternal()
@@ -228,6 +205,49 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
       0,
     )
     inst.scene.add(inst.camera)
+
+    // --- Interaction Overlay ---
+    const overlayGeometry = new THREE.PlaneGeometry(
+      gridTotalWidth,
+      gridTotalHeight,
+    )
+    const overlayMaterial = new THREE.ShaderMaterial({
+      uniforms: {
+        time: { value: 0.0 },
+        opacity: { value: 0.0 },
+        lineColor: { value: new THREE.Color(0x00ffff) }, // Cyan
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float time;
+        uniform float opacity;
+        uniform vec3 lineColor;
+        varying vec2 vUv;
+
+        void main() {
+            float scanline = sin(vUv.y * 300.0 - time * 2.0) * 0.04;
+            vec3 baseColor = vec3(0.05, 0.05, 0.15); // Dark blue
+            vec3 color = baseColor + scanline * lineColor;
+            gl_FragColor = vec4(color, opacity);
+        }
+      `,
+      transparent: true,
+      depthTest: false,
+    })
+    inst.interactionOverlay = new THREE.Mesh(overlayGeometry, overlayMaterial)
+    inst.interactionOverlay.position.set(
+      gridTotalWidth / 2 - (CARD_WIDTH + SPACING) / 2,
+      gridTotalHeight / 2 - (CARD_HEIGHT + SPACING) / 2,
+      15,
+    )
+    inst.interactionOverlay.visible = false
+    inst.scene.add(inst.interactionOverlay)
 
     // --- Renderer & Composer ---
     try {
@@ -928,10 +948,19 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
     // --- Animation Loop ---
     const animate = () => {
       if (!gameInstanceRef.current) return
+      const inst = gameInstanceRef.current
       inst.animationFrameId = requestAnimationFrame(animate)
       const delta = inst.clock!.getDelta()
       TWEEN.update()
       inst.updateParticles?.(delta)
+
+      // Animate interaction overlay
+      if (inst.interactionOverlay?.visible) {
+        const material = inst.interactionOverlay
+          .material as THREE.ShaderMaterial
+        material.uniforms.time.value += delta
+      }
+
       if (inst.composer) inst.composer.render(delta)
     }
     animate()
@@ -1120,8 +1149,31 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
   // Update gameActiveThreeJS based on isInteracting prop
   useEffect(() => {
     if (gameInstanceRef.current) {
+      const inst = gameInstanceRef.current
       const shouldBeActive = !isInteracting && !loadingGrid
-      gameInstanceRef.current.gameActiveThreeJS = shouldBeActive
+      inst.gameActiveThreeJS = shouldBeActive
+
+      // Animate the interaction overlay
+      const overlay = inst.interactionOverlay
+      if (overlay) {
+        const material = overlay.material as THREE.ShaderMaterial
+        const targetOpacity = isInteracting ? 0.6 : 0 // Slightly transparent
+        const duration = 400
+
+        if (isInteracting) {
+          overlay.visible = true
+        }
+
+        new TWEEN.Tween(material.uniforms.opacity)
+          .to({ value: targetOpacity }, duration)
+          .easing(TWEEN.Easing.Quadratic.InOut)
+          .onComplete(() => {
+            if (!isInteracting) {
+              overlay.visible = false
+            }
+          })
+          .start()
+      }
     }
   }, [isInteracting, loadingGrid])
 
