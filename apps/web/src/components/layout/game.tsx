@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState, useCallback } from "react"
 import * as THREE from "three"
 import * as TWEEN from "@tweenjs/tween.js"
+import { gsap } from "gsap"
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js"
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js"
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js"
@@ -151,6 +152,7 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
 }) => {
   const mountRef = useRef<HTMLDivElement>(null)
   const gameInstanceRef = useRef<GameInstance | null>(null)
+  const [hasInitializedHints, setHasInitializedHints] = useState(false)
 
   // Effect for initializing and cleaning up Three.js
   useEffect(() => {
@@ -563,42 +565,75 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
         ]
 
         const cardMesh = new THREE.Mesh(inst.cardGeometry, materials)
-        cardMesh.position.set(
-          col * (CARD_WIDTH + SPACING),
-          row * (CARD_HEIGHT + SPACING),
-          0,
+
+        // Start cards off-screen for intro animation
+        const startX = (Math.random() - 0.5) * 40
+        const startY = (Math.random() - 0.5) * 40 + 20
+        const startZ = Math.random() * 10 + 5
+
+        cardMesh.position.set(startX, startY, startZ)
+        cardMesh.rotation.set(
+          Math.random() * Math.PI,
+          Math.random() * Math.PI,
+          Math.random() * Math.PI,
         )
+        cardMesh.scale.set(0.1, 0.1, 0.1)
+
+        // Animate cards flying into position
+        const targetX = col * (CARD_WIDTH + SPACING)
+        const targetY = row * (CARD_HEIGHT + SPACING)
+
+        gsap.to(cardMesh.position, {
+          x: targetX,
+          y: targetY,
+          z: 0,
+          duration: 1.5,
+          delay: index * 0.03,
+          ease: "power3.out",
+        })
+
+        gsap.to(cardMesh.rotation, {
+          x: 0,
+          y: squareData.revealed ? Math.PI : 0,
+          z: 0,
+          duration: 1.5,
+          delay: index * 0.03,
+          ease: "power3.out",
+        })
+
+        gsap.to(cardMesh.scale, {
+          x: 1,
+          y: 1,
+          z: 1,
+          duration: 1.5,
+          delay: index * 0.03,
+          ease: "elastic.out(1, 0.5)",
+        })
+
         cardMesh.userData = {
           index: index,
           row: row,
           col: col,
           type: squareData.imageId,
           revealed: squareData.revealed,
-          originalYRotation: cardMesh.rotation.y,
+          originalYRotation: 0,
           originalEmissiveIntensity: materials[5].emissiveIntensity,
           originalFaceUpColor: faceUpColor.clone(),
           originalScale: { x: 1, y: 1, z: 1 },
         }
 
-        // Load character texture for face-up side
-        createCharacterTexture(squareData.imageId).then((texture) => {
-          const faceUpMaterial = materials[5] as THREE.MeshStandardMaterial // Back face for face-up state
-          faceUpMaterial.map = texture
-          faceUpMaterial.color.setHex(0xffffff) // Pure white to show texture at full brightness
-          faceUpMaterial.emissive.setHex(0x000000) // No emissive for pure texture colors
-          faceUpMaterial.emissiveIntensity = 0
-          faceUpMaterial.needsUpdate = true
-        })
-
-        // Initial visual state based on gridState prop
+        // Only load character texture if already revealed
         if (squareData.revealed) {
-          cardMesh.rotation.y = Math.PI // Face up
+          createCharacterTexture(squareData.imageId).then((texture) => {
+            const faceUpMaterial = materials[5] as THREE.MeshStandardMaterial // Back face for face-up state
+            faceUpMaterial.map = texture
+            faceUpMaterial.color.setHex(0xffffff) // Pure white to show texture at full brightness
+            faceUpMaterial.emissive.setHex(0x000000) // No emissive for pure texture colors
+            faceUpMaterial.emissiveIntensity = 0
+            faceUpMaterial.needsUpdate = true
+          })
         }
-        cardMesh.scale.set(1, 1, 1)
-        cardMesh.visible = true // Explicitly ensure visibility
-        materials.forEach((m) => {
-          m.opacity = 1
-        })
+
         // Remove hint mesh if it exists from a previous game state
         if (cardMesh.userData.hintOutlineMesh) {
           inst.scene?.remove(cardMesh.userData.hintOutlineMesh)
@@ -618,14 +653,12 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
       })
     }
 
-    // Simplified flip card visual logic
+    // Enhanced flip card visual logic with GSAP
     inst.internalFlipCardVisuals = (cardMesh: THREE.Mesh, cardData: any) => {
       // This is a purely visual function; it should not gate itself or manage game state.
       if (!cardMesh || !cardMesh.userData) return
       console.log("Starting flip animation visual")
 
-      const originalZ = cardMesh.position.z
-      const liftZ = originalZ + CARD_LIFT_AMOUNT
       const currentRotationY = cardMesh.rotation.y
       const targetRotationY = cardMesh.userData.revealed
         ? cardMesh.userData.originalYRotation + Math.PI
@@ -634,10 +667,13 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
       const faceMaterial = (
         cardMesh.material as THREE.Material[]
       )[5] as THREE.MeshStandardMaterial // Back face material
-      const cardColor = cardMesh.userData.originalFaceUpColor
 
-      // Ensure texture is loaded for the reveal
-      if (cardMesh.userData.revealed && !faceMaterial.map) {
+      // Load texture only when actually revealing (not for pending states)
+      if (
+        cardMesh.userData.revealed &&
+        cardData.revealed &&
+        !faceMaterial.map
+      ) {
         createCharacterTexture(cardData.imageId).then((texture) => {
           faceMaterial.map = texture
           faceMaterial.color.setHex(0xffffff)
@@ -647,37 +683,72 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
         })
       }
 
-      // Lift and start rotate
-      new TWEEN.Tween({
-        rotY: currentRotationY,
-        posZ: cardMesh.position.z,
-        scale: cardMesh.scale.x,
+      // Create a timeline for complex animation
+      const tl = gsap.timeline()
+
+      // Add hover effect before flip
+      tl.to(cardMesh.position, {
+        z: CARD_LIFT_AMOUNT,
+        duration: 0.3,
+        ease: "power2.out",
       })
         .to(
+          cardMesh.scale,
           {
-            rotY:
-              currentRotationY +
-              ((targetRotationY > currentRotationY ? 1 : -1) * Math.PI) / 2,
-            posZ: liftZ,
-            scale: 1.15,
+            x: 1.1,
+            y: 1.1,
+            z: 1.1,
+            duration: 0.3,
+            ease: "power2.out",
           },
-          300,
+          "<",
         )
-        .easing(TWEEN.Easing.Exponential.Out)
-        .onUpdate((obj: any) => {
-          cardMesh.rotation.y = obj.rotY
-          cardMesh.position.z = obj.posZ
-          cardMesh.scale.setScalar(obj.scale)
+
+        // Add the flip rotation
+        .to(cardMesh.rotation, {
+          y: targetRotationY,
+          duration: 0.6,
+          ease: "power2.inOut",
         })
-        .onComplete(() => {
-          cardMesh.rotation.y = targetRotationY
-          cardMesh.scale.set(1, 1, 1)
-          console.log("Flip animation complete")
+
+        // Add a slight bounce when landing
+        .to(cardMesh.position, {
+          z: 0,
+          duration: 0.3,
+          ease: "bounce.out",
         })
-        .start()
+        .to(
+          cardMesh.scale,
+          {
+            x: 1,
+            y: 1,
+            z: 1,
+            duration: 0.3,
+            ease: "elastic.out(1, 0.5)",
+          },
+          "<",
+        )
+
+      // Create particles during flip
+      if (cardMesh.userData.revealed) {
+        tl.call(
+          () => {
+            inst.createParticles?.(
+              50,
+              cardMesh.position,
+              cardMesh.userData.originalFaceUpColor,
+              0.15,
+              5,
+              1,
+            )
+          },
+          [],
+          "-=0.3",
+        )
+      }
     }
 
-    // Placeholder implementations for other required methods
+    // Check for win conditions - looking for consecutive lines of 3
     inst.internalCheckWinCondition = (
       row: number,
       col: number,
@@ -686,114 +757,257 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
       if (!inst.gridCells3D) return { isWin: false, cards: [] }
 
       const GRID_ROWS = Math.ceil(gridState.length / gridWidth)
-      const visited = new Set<string>()
-      const matchingCards: any[] = []
 
-      // Find all connected cards of the same type using flood fill
-      const floodFill = (r: number, c: number) => {
-        const key = `${r}-${c}`
-        if (
-          visited.has(key) ||
-          r < 0 ||
-          r >= GRID_ROWS ||
-          c < 0 ||
-          c >= gridWidth
-        ) {
-          return
-        }
-
-        const cellIndex = r * gridWidth + c
-        const cell = inst.gridCells3D?.find(
-          (cell) => cell.mesh.userData.index === cellIndex,
+      // Helper to get cell at position
+      const getCell = (r: number, c: number) => {
+        if (r < 0 || r >= GRID_ROWS || c < 0 || c >= gridWidth) return null
+        const index = r * gridWidth + c
+        return inst.gridCells3D?.find(
+          (cell) => cell.mesh.userData.index === index,
         )
+      }
 
-        if (!cell || !cell.revealed || cell.type !== type) {
-          return
+      // Check for consecutive line of 3 in all 8 directions
+      const directions = [
+        { dr: 0, dc: 1 }, // Horizontal
+        { dr: 1, dc: 0 }, // Vertical
+        { dr: 1, dc: 1 }, // Diagonal down-right
+        { dr: 1, dc: -1 }, // Diagonal down-left
+      ]
+
+      let winningCards: any[] = []
+
+      for (const { dr, dc } of directions) {
+        const lineCards: any[] = []
+
+        // Check in positive direction
+        for (let i = 0; i < REQUIRED_TO_WIN; i++) {
+          const r = row + i * dr
+          const c = col + i * dc
+          const cell = getCell(r, c)
+
+          if (cell?.revealed && cell.type === type) {
+            lineCards.push({
+              mesh: cell.mesh,
+              row: r,
+              col: c,
+              type: cell.type,
+              index: cell.mesh.userData.index,
+            })
+          } else {
+            break
+          }
         }
 
-        visited.add(key)
-        matchingCards.push({
-          mesh: cell.mesh,
-          row: r,
-          col: c,
-          type: cell.type,
-          index: cellIndex,
-        })
+        // If we found 3 in positive direction, we have a win
+        if (lineCards.length >= REQUIRED_TO_WIN) {
+          winningCards = lineCards.slice(0, REQUIRED_TO_WIN)
+          break
+        }
 
-        // Check all 8 directions (including diagonals)
-        const directions = [
-          [-1, -1],
-          [-1, 0],
-          [-1, 1],
-          [0, -1],
-          [0, 1],
-          [1, -1],
-          [1, 0],
-          [1, 1],
-        ]
+        // Check centered (current card in middle)
+        lineCards.length = 0
+        for (let i = -1; i <= 1; i++) {
+          const r = row + i * dr
+          const c = col + i * dc
+          const cell = getCell(r, c)
 
-        directions.forEach(([dr, dc]) => {
-          floodFill(r + dr, c + dc)
+          if (cell?.revealed && cell.type === type) {
+            lineCards.push({
+              mesh: cell.mesh,
+              row: r,
+              col: c,
+              type: cell.type,
+              index: cell.mesh.userData.index,
+            })
+          } else {
+            break
+          }
+        }
+
+        if (lineCards.length >= REQUIRED_TO_WIN) {
+          winningCards = lineCards
+          break
+        }
+
+        // Check in negative direction
+        lineCards.length = 0
+        for (let i = 0; i < REQUIRED_TO_WIN; i++) {
+          const r = row - i * dr
+          const c = col - i * dc
+          const cell = getCell(r, c)
+
+          if (cell?.revealed && cell.type === type) {
+            lineCards.push({
+              mesh: cell.mesh,
+              row: r,
+              col: c,
+              type: cell.type,
+              index: cell.mesh.userData.index,
+            })
+          } else {
+            break
+          }
+        }
+
+        if (lineCards.length >= REQUIRED_TO_WIN) {
+          winningCards = lineCards.slice(0, REQUIRED_TO_WIN)
+          break
+        }
+      }
+
+      // If we found a winning line, return it
+      if (winningCards.length >= REQUIRED_TO_WIN) {
+        return { isWin: true, cards: winningCards }
+      }
+
+      // For hints, find all adjacent cards of same type (including diagonals)
+      const adjacentCards: any[] = []
+      const allDirections = [
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [0, -1],
+        [0, 1],
+        [1, -1],
+        [1, 0],
+        [1, 1],
+      ]
+
+      // Always include the current card
+      const currentCell = getCell(row, col)
+      if (currentCell?.revealed) {
+        adjacentCards.push({
+          mesh: currentCell.mesh,
+          row: row,
+          col: col,
+          type: currentCell.type,
+          index: currentCell.mesh.userData.index,
         })
       }
 
-      floodFill(row, col)
+      // Check all adjacent positions
+      for (const [dr, dc] of allDirections) {
+        const r = row + dr
+        const c = col + dc
+        const cell = getCell(r, c)
 
-      // Check if we have enough matches to win (3 or more)
-      const isWin = matchingCards.length >= REQUIRED_TO_WIN
+        if (cell?.revealed && cell.type === type) {
+          adjacentCards.push({
+            mesh: cell.mesh,
+            row: r,
+            col: c,
+            type: cell.type,
+            index: cell.mesh.userData.index,
+          })
+        }
+      }
 
-      // If it's a win, we return all matching cards.
-      // If not, we check if there are 2 matches to hint.
-      if (isWin) {
-        return { isWin, cards: matchingCards }
-      } else {
-        const hintCards = matchingCards.length >= 2 ? matchingCards : []
-        return { isWin: false, cards: hintCards }
+      // Return hint cards if we have 2 or more adjacent cards
+      return {
+        isWin: false,
+        cards: adjacentCards.length >= 2 ? adjacentCards : [],
       }
     }
 
+    // Enhanced winning animation with GSAP
     inst.internalAnimateWinningCards = (winningCardMeshes: THREE.Mesh[]) => {
       if (!inst.scene) return
       console.log("Starting final win animation sequence.")
 
-      // 1. All non-winning cards fade out
+      // Create a master timeline
+      const masterTl = gsap.timeline({
+        onComplete: () => {
+          console.log("Win animation complete. Calling onWinSequenceComplete.")
+          onWinSequenceComplete(winAmount)
+        },
+      })
+
+      // 1. All non-winning cards fade out with stagger
+      const nonWinningCards: THREE.Mesh[] = []
       inst.gridCells3D?.forEach((cell) => {
         if (!winningCardMeshes.includes(cell.mesh)) {
-          new TWEEN.Tween(cell.mesh.scale)
-            .to({ x: 0.01, y: 0.01, z: 0.01 }, NON_WINNING_FADE_DURATION)
-            .easing(TWEEN.Easing.Exponential.In)
-            .start()
+          nonWinningCards.push(cell.mesh)
         }
       })
 
-      // 2. Winning cards do a dramatic pulse
-      winningCardMeshes.forEach((cardMesh, index) => {
-        new TWEEN.Tween(cardMesh.scale)
-          .to({ x: 1.3, y: 1.3, z: 1.3 }, 400)
-          .delay(index * 100)
-          .easing(TWEEN.Easing.Elastic.Out)
-          .yoyo(true)
-          .repeat(1)
-          .onComplete(() => {
-            // After the final pulse, on the last card, trigger the completion callback
-            if (index === winningCardMeshes.length - 1) {
-              setTimeout(() => {
-                console.log(
-                  "Win animation complete. Calling onWinSequenceComplete.",
-                )
-                onWinSequenceComplete(winAmount)
-              }, 500) // Delay before notification
-            }
-          })
-          .start()
+      masterTl.to(
+        nonWinningCards.map((mesh) => mesh.scale),
+        {
+          x: 0.01,
+          y: 0.01,
+          z: 0.01,
+          duration: 0.5,
+          stagger: 0.02,
+          ease: "power2.in",
+        },
+      )
 
-        inst.createParticles?.(
-          200,
-          cardMesh.position,
-          cardMesh.userData.originalFaceUpColor,
-          0.2,
-          10,
-          1.5,
+      // 2. Winning cards celebration sequence
+      winningCardMeshes.forEach((cardMesh, index) => {
+        const tl = gsap.timeline()
+
+        // Lift and glow
+        tl.to(cardMesh.position, {
+          z: 2,
+          duration: 0.5,
+          ease: "power2.out",
+        })
+          .to(
+            cardMesh.scale,
+            {
+              x: 1.5,
+              y: 1.5,
+              z: 1.5,
+              duration: 0.5,
+              ease: "elastic.out(1, 0.3)",
+            },
+            "<",
+          )
+
+          // Spin celebration
+          .to(cardMesh.rotation, {
+            y: cardMesh.rotation.y + Math.PI * 2,
+            z: Math.PI * 0.1,
+            duration: 1,
+            ease: "power2.inOut",
+          })
+
+          // Final pulse
+          .to(cardMesh.scale, {
+            x: 1.3,
+            y: 1.3,
+            z: 1.3,
+            duration: 0.3,
+            yoyo: true,
+            repeat: 2,
+            ease: "power2.inOut",
+          })
+
+        masterTl.add(tl, index * 0.1)
+
+        // Create celebration particles
+        masterTl.call(
+          () => {
+            inst.createParticles?.(
+              200,
+              cardMesh.position,
+              cardMesh.userData.originalFaceUpColor,
+              0.2,
+              10,
+              2,
+            )
+
+            // Create shockwave effect
+            inst.createShockwave?.(
+              cardMesh.position,
+              cardMesh.userData.originalFaceUpColor,
+              5,
+              1,
+            )
+          },
+          [],
+          index * 0.1,
         )
       })
     }
@@ -820,42 +1034,33 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
         cardMesh.userData.outlineMesh = outlineMesh
         inst.scene?.add(outlineMesh)
 
-        // Animate the fuse effect - sequential lighting up of borders
-        const delay = index * FUSE_ANIMATION_DURATION_PER_CARD
-
-        // Start with invisible outline
+        // Animate the fuse effect with GSAP
         const material = outlineMesh.material as THREE.MeshBasicMaterial
         material.opacity = 0
 
-        // Animate fuse traveling to this card
-        new TWEEN.Tween({ opacity: 0, intensity: 0 })
-          .to({ opacity: 1, intensity: 2 }, FUSE_ANIMATION_DURATION_PER_CARD)
-          .delay(delay)
-          .easing(TWEEN.Easing.Quadratic.Out)
-          .onUpdate((obj: any) => {
-            material.opacity = obj.opacity
-            // Create pulsing brightness effect
-            const brightness = 1 + obj.intensity * Math.sin(Date.now() * 0.01)
-            material.color.copy(WINNING_STROKE_COLOR).multiplyScalar(brightness)
-          })
-          .onComplete(() => {
-            // After fuse reaches this card, maintain pulsing glow
-            const pulseAnimation = () => {
-              new TWEEN.Tween({ pulse: 0 })
-                .to({ pulse: Math.PI * 2 }, 1000)
-                .easing(TWEEN.Easing.Linear.None)
-                .onUpdate((obj: any) => {
-                  const brightness = 1 + 0.5 * Math.sin(obj.pulse)
-                  material.color
-                    .copy(WINNING_STROKE_COLOR)
-                    .multiplyScalar(brightness)
-                })
-                .onComplete(pulseAnimation) // Loop the pulsing
-                .start()
-            }
-            pulseAnimation()
-          })
-          .start()
+        const tl = gsap.timeline()
+
+        tl.to(material, {
+          opacity: 1,
+          duration: FUSE_ANIMATION_DURATION_PER_CARD / 1000,
+          delay: (index * FUSE_ANIMATION_DURATION_PER_CARD) / 1000,
+          ease: "power2.out",
+        })
+
+          // Add pulsing glow effect
+          .to(
+            outlineMesh.scale,
+            {
+              x: 1.1,
+              y: 1.1,
+              z: 1.1,
+              duration: 0.5,
+              yoyo: true,
+              repeat: -1,
+              ease: "sine.inOut",
+            },
+            "<",
+          )
       })
 
       // After all fuses complete, trigger the collective pulse
@@ -876,34 +1081,39 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
 
         const material = outlineMesh.material as THREE.MeshBasicMaterial
 
-        // Bright flash animation
-        new TWEEN.Tween({ scale: 1, brightness: 1 })
-          .to({ scale: 1.2, brightness: 3 }, 200)
-          .easing(TWEEN.Easing.Exponential.Out)
-          .onUpdate((obj: any) => {
-            outlineMesh.scale.setScalar(obj.scale)
-            material.color.copy(FUSE_FLASH_COLOR).multiplyScalar(obj.brightness)
-            material.opacity = Math.min(1, obj.brightness * 0.5)
-          })
-          .yoyo(true)
-          .repeat(2) // Flash 3 times total
-          .onComplete(() => {
-            // After flash, fade out the outline
-            new TWEEN.Tween({ opacity: material.opacity })
-              .to({ opacity: 0 }, 500)
-              .onUpdate((obj: any) => {
-                material.opacity = obj.opacity
-              })
-              .onComplete(() => {
-                // Remove outline mesh after animation
-                inst.scene?.remove(outlineMesh)
-                outlineMesh.geometry?.dispose()
-                outlineMesh.material?.dispose()
-                cardMesh.userData.outlineMesh = null
-              })
-              .start()
-          })
-          .start()
+        // Use GSAP for the flash animation
+        const tl = gsap.timeline({
+          onComplete: () => {
+            // Remove outline mesh after animation
+            inst.scene?.remove(outlineMesh)
+            outlineMesh.geometry?.dispose()
+            outlineMesh.material?.dispose()
+            cardMesh.userData.outlineMesh = null
+          },
+        })
+
+        tl.to(outlineMesh.scale, {
+          x: 1.2,
+          y: 1.2,
+          z: 1.2,
+          duration: 0.2,
+          ease: "power2.out",
+        }).to(material, {
+          opacity: 0,
+          duration: 0.5,
+          ease: "power2.in",
+        })
+
+        // Flash effect
+        gsap.to(material.color, {
+          r: 1,
+          g: 1,
+          b: 1,
+          duration: 0.2,
+          yoyo: true,
+          repeat: 2,
+          ease: "power2.inOut",
+        })
       })
 
       // Trigger final win sequence animation after the pulse
@@ -913,83 +1123,67 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
     }
 
     inst.internalResetGameVisuals = () => {
-      // Placeholder for reset game visuals
+      // Animate all cards flying out and new ones coming in
+      if (!inst.gridCells3D) return
+
+      const tl = gsap.timeline()
+
+      // Fly out existing cards
+      inst.gridCells3D.forEach((cell, index) => {
+        const randomX = (Math.random() - 0.5) * 40
+        const randomY = (Math.random() - 0.5) * 40 + 20
+        const randomZ = Math.random() * 10 + 5
+
+        tl.to(
+          cell.mesh.position,
+          {
+            x: randomX,
+            y: randomY,
+            z: randomZ,
+            duration: 0.8,
+            delay: index * 0.02,
+            ease: "power2.in",
+          },
+          0,
+        )
+          .to(
+            cell.mesh.rotation,
+            {
+              x: Math.random() * Math.PI,
+              y: Math.random() * Math.PI,
+              z: Math.random() * Math.PI,
+              duration: 0.8,
+              delay: index * 0.02,
+              ease: "power2.in",
+            },
+            0,
+          )
+          .to(
+            cell.mesh.scale,
+            {
+              x: 0.1,
+              y: 0.1,
+              z: 0.1,
+              duration: 0.8,
+              delay: index * 0.02,
+              ease: "power2.in",
+            },
+            0,
+          )
+      })
+
+      // After cards fly out, reset the game
+      tl.call(() => {
+        inst.internalSetupGame?.()
+      })
     }
 
     // Function to create hint borders for 2+ card matches
     inst.internalShowMatchHints = (matchingCardMeshes: THREE.Mesh[]) => {
-      if (!matchingCardMeshes.length) return
-
-      console.log(`Showing match hints for ${matchingCardMeshes.length} cards`)
-
-      matchingCardMeshes.forEach((cardMesh) => {
-        // Do not show hints for cards that are part of a win animation
-        if (cardMesh.userData.outlineMesh) return
-
-        // Remove existing hint outline if any
-        if (cardMesh.userData.hintOutlineMesh) {
-          inst.scene?.remove(cardMesh.userData.hintOutlineMesh)
-          cardMesh.userData.hintOutlineMesh.geometry?.dispose()
-          cardMesh.userData.hintOutlineMesh.material?.dispose()
-          cardMesh.userData.hintOutlineMesh = null
-        }
-
-        // Create thicker hint outline mesh
-        const outlineGeometry = new THREE.BoxGeometry(
-          CARD_WIDTH * 1.08, // Thicker border
-          CARD_HEIGHT * 1.08,
-          CARD_DEPTH * 1.2,
-        )
-
-        const hintOutlineMaterial = new THREE.ShaderMaterial({
-          uniforms: {
-            time: { value: 0.0 },
-            color1: { value: new THREE.Color(0xffff00) }, // Yellow
-            color2: { value: new THREE.Color(0xff8800) }, // Orange
-          },
-          vertexShader: `
-            varying vec2 vUv;
-            void main() {
-              vUv = uv;
-              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-            }
-          `,
-          fragmentShader: `
-            uniform float time;
-            uniform vec3 color1;
-            uniform vec3 color2;
-            varying vec2 vUv;
-
-            void main() {
-              float stripe = smoothstep(0.4, 0.5, abs(sin(vUv.y * 10.0 - time * 5.0)));
-              vec3 finalColor = mix(color1, color2, stripe);
-              gl_FragColor = vec4(finalColor, 1.0);
-            }
-          `,
-          side: THREE.BackSide,
-          transparent: true,
-        })
-
-        const hintOutlineMesh = new THREE.Mesh(
-          outlineGeometry,
-          hintOutlineMaterial,
-        )
-        hintOutlineMesh.position.copy(cardMesh.position)
-        hintOutlineMesh.rotation.copy(cardMesh.rotation)
-        hintOutlineMesh.userData.isHintOutline = true
-
-        cardMesh.userData.hintOutlineMesh = hintOutlineMesh
-        inst.scene?.add(hintOutlineMesh)
-
-        // Fuse animation for hint
-        new TWEEN.Tween({ time: 0 })
-          .to({ time: 1 }, 2000)
-          .repeat(Number.POSITIVE_INFINITY)
-          .onUpdate((obj: any) => {
-            hintOutlineMaterial.uniforms.time.value = obj.time
-          })
-          .start()
-      })
+      // This function is now deprecated - hint logic is handled directly in useEffect
+      console.warn(
+        "internalShowMatchHints is deprecated - hints are now handled in useEffect",
+      )
     }
 
     // Function to clear hint borders
@@ -1066,15 +1260,36 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
             0.5,
           )
 
-          // Trigger flip animation immediately for better UX
-          // The card will show the character image based on its imageId
-          const cardData = gridState[clickedObject.userData.index]
-          if (cardData) {
-            console.log("Starting flip animation for pending reveal")
-            // Temporarily update userData to trigger flip
-            clickedObject.userData.revealed = true
-            inst.internalFlipCardVisuals?.(clickedObject, cardData)
-          }
+          // Add click feedback animation
+          gsap.to(clickedObject.scale, {
+            x: 0.95,
+            y: 0.95,
+            z: 0.95,
+            duration: 0.1,
+            yoyo: true,
+            repeat: 1,
+            ease: "power2.inOut",
+          })
+
+          // Show pending state - don't reveal the character yet
+          console.log("Card clicked, showing pending state")
+
+          // Add a pending animation without revealing the character
+          const tl = gsap.timeline()
+
+          // Subtle pulsing to indicate pending
+          tl.to(clickedObject.scale, {
+            x: 1.05,
+            y: 1.05,
+            z: 1.05,
+            duration: 0.5,
+            yoyo: true,
+            repeat: -1,
+            ease: "sine.inOut",
+          })
+
+          // Store the timeline so we can kill it later
+          clickedObject.userData.pendingAnimation = tl
 
           // Call the actual reveal function
           onCardClick(clickedObject.userData.index)
@@ -1085,6 +1300,7 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
         }
       }
     }
+
     currentMount.addEventListener("click", inst.onCanvasClick)
 
     // Set the complete instance
@@ -1126,6 +1342,7 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
       if (inst.onCanvasClick && currentMount)
         currentMount.removeEventListener("click", inst.onCanvasClick)
       TWEEN.removeAll()
+      gsap.killTweensOf("*") // Kill all GSAP animations
 
       // Cleanup Three.js objects
       inst.activeParticles?.forEach((p) => {
@@ -1159,12 +1376,33 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
 
       gameInstanceRef.current = null
     }
-  }, []) // Initial setup
+  }, [])
 
   // Effect to update Three.js visuals when gridState (from useGrid) changes
   useEffect(() => {
     const inst = gameInstanceRef.current
     if (!inst || !inst.scene || loadingGrid) return
+
+    // Handle pending reveal state
+    if (pendingRevealIndex !== null) {
+      const pendingCell = inst.gridCells3D?.find(
+        (c) => c.mesh.userData.index === pendingRevealIndex,
+      )
+      if (pendingCell?.mesh && !pendingCell.mesh.userData.pendingAnimation) {
+        // Add pending animation if not already present
+        const tl = gsap.timeline()
+        tl.to(pendingCell.mesh.scale, {
+          x: 1.05,
+          y: 1.05,
+          z: 1.05,
+          duration: 0.5,
+          yoyo: true,
+          repeat: -1,
+          ease: "sine.inOut",
+        })
+        pendingCell.mesh.userData.pendingAnimation = tl
+      }
+    }
 
     // Update card visuals based on gridState prop
     gridState.forEach((squareData, index) => {
@@ -1232,19 +1470,20 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
           // Update the 3D cell state
           cell3D.revealed = newRevealedState
 
-          // Trigger flip animation if this is a new reveal and not from a pending click
-          if (newRevealedState && index !== pendingRevealIndex) {
+          // Kill any pending animation
+          if (cardMesh.userData.pendingAnimation) {
+            cardMesh.userData.pendingAnimation.kill()
+            cardMesh.userData.pendingAnimation = null
+            // Reset scale
+            gsap.set(cardMesh.scale, { x: 1, y: 1, z: 1 })
+          }
+
+          // Trigger flip animation when reveal is confirmed
+          if (newRevealedState) {
             console.log(
-              `Triggering flip animation for card ${index} (state sync)`,
+              `Reveal confirmed for card ${index}, triggering flip animation`,
             )
             inst.internalFlipCardVisuals?.(cardMesh, squareData)
-          } else if (newRevealedState && index === pendingRevealIndex) {
-            // This is the pending reveal completing - just update the rotation without animation
-            console.log(
-              `Pending reveal ${index} completed - snapping to revealed state`,
-            )
-            cardMesh.rotation.y = Math.PI
-            cardMesh.userData.revealed = true
           } else if (!newRevealedState) {
             // Card was unrevealed (board reset) - snap to face-down position
             cardMesh.rotation.y = cardMesh.userData.originalYRotation
@@ -1263,8 +1502,14 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
     // Clear existing hint borders first
     inst.internalClearMatchHints?.()
 
+    // Collect all matching groups
+    const matchingGroups: { imageId: number; meshes: THREE.Mesh[] }[] = []
+    const processedCards = new Set<number>()
+
     // Check for adjacent matches on each newly revealed card
     gridState.forEach((squareData, index) => {
+      if (processedCards.has(index)) return
+
       const cell3D = inst.gridCells3D?.find(
         (c) => c.mesh.userData.index === index,
       )
@@ -1299,15 +1544,158 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
             if (!hasExistingOutline) {
               inst.internalStartFuseAnimation?.(winningMeshes)
             }
+            // Mark these cards as processed
+            winResult.cards.forEach((card) => processedCards.add(card.index))
           }
         } else if (winResult && winResult.cards.length >= 2) {
-          // Show hint borders for 2+ card matches (but not wins)
+          // Collect hint groups for 2+ card matches (but not wins)
           const hintMeshes = winResult.cards
             .map((card) => card.mesh)
             .filter(Boolean)
-          inst.internalShowMatchHints?.(hintMeshes)
+
+          // Check if this group overlaps with an existing group
+          let foundGroup = false
+          for (const group of matchingGroups) {
+            if (
+              group.imageId === squareData.imageId &&
+              hintMeshes.some((mesh) => group.meshes.includes(mesh))
+            ) {
+              // Merge with existing group
+              hintMeshes.forEach((mesh) => {
+                if (!group.meshes.includes(mesh)) {
+                  group.meshes.push(mesh)
+                }
+              })
+              foundGroup = true
+              break
+            }
+          }
+
+          if (!foundGroup) {
+            matchingGroups.push({
+              imageId: squareData.imageId,
+              meshes: hintMeshes,
+            })
+          }
+
+          // Mark these cards as processed
+          winResult.cards.forEach((card) => processedCards.add(card.index))
         }
       }
+    })
+
+    // Now show hints for each matching group with unique colors
+    matchingGroups.forEach((group, groupIndex) => {
+      // Generate unique colors for each group based on index and imageId
+      const hue1 = (groupIndex * 137.5 + group.imageId * 30) % 360 // Golden angle for good distribution
+      const hue2 = (hue1 + 30 + ((groupIndex * 20) % 60)) % 360 // Offset varies by group
+
+      // Convert HSL to RGB for vibrant colors
+      const color1 = new THREE.Color().setHSL(hue1 / 360, 0.8, 0.6)
+      const color2 = new THREE.Color().setHSL(hue2 / 360, 0.8, 0.5)
+
+      group.meshes.forEach((cardMesh) => {
+        // Do not show hints for cards that are part of a win animation
+        if (cardMesh.userData.outlineMesh) return
+
+        // Remove existing hint outline if any
+        if (cardMesh.userData.hintOutlineMesh) {
+          inst.scene?.remove(cardMesh.userData.hintOutlineMesh)
+          cardMesh.userData.hintOutlineMesh.geometry?.dispose()
+          cardMesh.userData.hintOutlineMesh.material?.dispose()
+          cardMesh.userData.hintOutlineMesh = null
+        }
+
+        // Create thicker hint outline mesh
+        const outlineGeometry = new THREE.BoxGeometry(
+          CARD_WIDTH * 1.08, // Thicker border
+          CARD_HEIGHT * 1.08,
+          CARD_DEPTH * 1.2,
+        )
+
+        const hintOutlineMaterial = new THREE.ShaderMaterial({
+          uniforms: {
+            time: { value: 0.0 },
+            color1: { value: color1 },
+            color2: { value: color2 },
+            opacity: { value: 0.0 },
+          },
+          vertexShader: `
+            varying vec2 vUv;
+            void main() {
+              vUv = uv;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: `
+            uniform float time;
+            uniform vec3 color1;
+            uniform vec3 color2;
+            uniform float opacity;
+            varying vec2 vUv;
+
+            void main() {
+              float stripe = smoothstep(0.4, 0.5, abs(sin(vUv.y * 10.0 - time * 5.0)));
+              vec3 finalColor = mix(color1, color2, stripe);
+              gl_FragColor = vec4(finalColor, opacity);
+            }
+          `,
+          side: THREE.BackSide,
+          transparent: true,
+        })
+
+        const hintOutlineMesh = new THREE.Mesh(
+          outlineGeometry,
+          hintOutlineMaterial,
+        )
+        hintOutlineMesh.position.copy(cardMesh.position)
+        hintOutlineMesh.rotation.copy(cardMesh.rotation)
+        hintOutlineMesh.scale.set(1, 1, 1) // Set to exact scale, no animation
+        hintOutlineMesh.userData.isHintOutline = true
+
+        // Start completely invisible
+        hintOutlineMesh.visible = false
+
+        cardMesh.userData.hintOutlineMesh = hintOutlineMesh
+        inst.scene?.add(hintOutlineMesh)
+
+        // Use requestAnimationFrame to ensure rendering has occurred before showing
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            // Double RAF to ensure the scene has been rendered with final positions
+            hintOutlineMesh.position.copy(cardMesh.position)
+            hintOutlineMesh.rotation.copy(cardMesh.rotation)
+            hintOutlineMesh.visible = true
+
+            // Fade in the hint border
+            gsap.to(hintOutlineMaterial.uniforms.opacity, {
+              value: 1,
+              duration: 0.5,
+              ease: "power2.out",
+            })
+
+            // Animate hint stripe effect
+            gsap.to(hintOutlineMaterial.uniforms.time, {
+              value: 1,
+              duration: 2,
+              repeat: -1,
+              ease: "none",
+            })
+
+            // Start pulse effect after fade-in completes
+            gsap.to(hintOutlineMesh.scale, {
+              x: 1.05,
+              y: 1.05,
+              z: 1.05,
+              duration: 1,
+              delay: 0.5, // Wait for fade-in
+              yoyo: true,
+              repeat: -1,
+              ease: "sine.inOut",
+            })
+          })
+        })
+      })
     })
   }, [
     gridState,
@@ -1334,21 +1722,21 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
       if (overlay) {
         const material = overlay.material as THREE.ShaderMaterial
         const targetOpacity = isInteracting ? 0.6 : 0 // Slightly transparent
-        const duration = 400
 
         if (isInteracting) {
           overlay.visible = true
         }
 
-        new TWEEN.Tween(material.uniforms.opacity)
-          .to({ value: targetOpacity }, duration)
-          .easing(TWEEN.Easing.Quadratic.InOut)
-          .onComplete(() => {
+        gsap.to(material.uniforms.opacity, {
+          value: targetOpacity,
+          duration: 0.4,
+          ease: "power2.inOut",
+          onComplete: () => {
             if (!isInteracting) {
               overlay.visible = false
             }
-          })
-          .start()
+          },
+        })
       }
     }
   }, [isInteracting, loadingGrid])
@@ -1359,6 +1747,208 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
       gameInstanceRef.current.gameActiveThreeJS = true
     }
   }, [loadingGrid, isInteracting])
+
+  // Effect to initialize hints when the board is first loaded with revealed cards
+  useEffect(() => {
+    const inst = gameInstanceRef.current
+    if (
+      !inst ||
+      !inst.scene ||
+      !inst.gridCells3D ||
+      loadingGrid ||
+      gridState.length === 0
+    )
+      return
+
+    // Only run initialization once
+    if (hasInitializedHints) return
+
+    // Calculate the total animation time for all cards
+    const lastCardIndex = gridState.length - 1
+    const totalAnimationTime = 1500 + lastCardIndex * 30 + 500 // 1.5s base + stagger + buffer
+
+    // Wait for all cards to finish animating to their positions
+    const timeoutId = setTimeout(() => {
+      console.log("Initializing hints for already revealed cards")
+
+      // Clear any existing hints first
+      inst.internalClearMatchHints?.()
+
+      // Collect all matching groups
+      const matchingGroups: { imageId: number; meshes: THREE.Mesh[] }[] = []
+      const processedCards = new Set<number>()
+
+      // Check for adjacent matches on each revealed card
+      gridState.forEach((squareData, index) => {
+        if (processedCards.has(index) || !squareData.revealed) return
+
+        const cell3D = inst.gridCells3D?.find(
+          (c) => c.mesh.userData.index === index,
+        )
+        if (cell3D?.mesh) {
+          const row = Math.floor(index / gridWidth)
+          const col = index % gridWidth
+
+          // Check if this card is part of a matching combination
+          const winResult = inst.internalCheckWinCondition?.(
+            row,
+            col,
+            squareData.imageId,
+          )
+
+          if (winResult && winResult.cards.length >= 2 && !winResult.isWin) {
+            // Collect hint groups for 2+ card matches (but not wins)
+            const hintMeshes = winResult.cards
+              .map((card) => card.mesh)
+              .filter(Boolean)
+
+            // Check if this group overlaps with an existing group
+            let foundGroup = false
+            for (const group of matchingGroups) {
+              if (
+                group.imageId === squareData.imageId &&
+                hintMeshes.some((mesh) => group.meshes.includes(mesh))
+              ) {
+                // Merge with existing group
+                hintMeshes.forEach((mesh) => {
+                  if (!group.meshes.includes(mesh)) {
+                    group.meshes.push(mesh)
+                  }
+                })
+                foundGroup = true
+                break
+              }
+            }
+
+            if (!foundGroup) {
+              matchingGroups.push({
+                imageId: squareData.imageId,
+                meshes: hintMeshes,
+              })
+            }
+
+            // Mark these cards as processed
+            winResult.cards.forEach((card) => processedCards.add(card.index))
+          }
+        }
+      })
+
+      // Now show hints for each matching group with unique colors
+      matchingGroups.forEach((group, groupIndex) => {
+        // Generate unique colors for each group based on index and imageId
+        const hue1 = (groupIndex * 137.5 + group.imageId * 30) % 360 // Golden angle for good distribution
+        const hue2 = (hue1 + 30 + ((groupIndex * 20) % 60)) % 360 // Offset varies by group
+
+        // Convert HSL to RGB for vibrant colors
+        const color1 = new THREE.Color().setHSL(hue1 / 360, 0.8, 0.6)
+        const color2 = new THREE.Color().setHSL(hue2 / 360, 0.8, 0.5)
+
+        group.meshes.forEach((cardMesh) => {
+          // Do not show hints for cards that are part of a win animation
+          if (
+            cardMesh.userData.outlineMesh ||
+            cardMesh.userData.hintOutlineMesh
+          )
+            return
+
+          // Create thicker hint outline mesh
+          const outlineGeometry = new THREE.BoxGeometry(
+            CARD_WIDTH * 1.08, // Thicker border
+            CARD_HEIGHT * 1.08,
+            CARD_DEPTH * 1.2,
+          )
+
+          const hintOutlineMaterial = new THREE.ShaderMaterial({
+            uniforms: {
+              time: { value: 0.0 },
+              color1: { value: color1 },
+              color2: { value: color2 },
+              opacity: { value: 0.0 },
+            },
+            vertexShader: `
+              varying vec2 vUv;
+              void main() {
+                vUv = uv;
+                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+              }
+            `,
+            fragmentShader: `
+              uniform float time;
+              uniform vec3 color1;
+              uniform vec3 color2;
+              uniform float opacity;
+              varying vec2 vUv;
+
+              void main() {
+                float stripe = smoothstep(0.4, 0.5, abs(sin(vUv.y * 10.0 - time * 5.0)));
+                vec3 finalColor = mix(color1, color2, stripe);
+                gl_FragColor = vec4(finalColor, opacity);
+              }
+            `,
+            side: THREE.BackSide,
+            transparent: true,
+          })
+
+          const hintOutlineMesh = new THREE.Mesh(
+            outlineGeometry,
+            hintOutlineMaterial,
+          )
+          hintOutlineMesh.position.copy(cardMesh.position)
+          hintOutlineMesh.rotation.copy(cardMesh.rotation)
+          hintOutlineMesh.scale.set(1, 1, 1) // Set to exact scale, no animation
+          hintOutlineMesh.userData.isHintOutline = true
+
+          // Start completely invisible
+          hintOutlineMesh.visible = false
+
+          cardMesh.userData.hintOutlineMesh = hintOutlineMesh
+          inst.scene?.add(hintOutlineMesh)
+
+          // Use requestAnimationFrame to ensure rendering has occurred before showing
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              // Double RAF to ensure the scene has been rendered with final positions
+              hintOutlineMesh.position.copy(cardMesh.position)
+              hintOutlineMesh.rotation.copy(cardMesh.rotation)
+              hintOutlineMesh.visible = true
+
+              // Fade in the hint border
+              gsap.to(hintOutlineMaterial.uniforms.opacity, {
+                value: 1,
+                duration: 0.5,
+                ease: "power2.out",
+              })
+
+              // Animate hint stripe effect
+              gsap.to(hintOutlineMaterial.uniforms.time, {
+                value: 1,
+                duration: 2,
+                repeat: -1,
+                ease: "none",
+              })
+
+              // Start pulse effect after fade-in completes
+              gsap.to(hintOutlineMesh.scale, {
+                x: 1.05,
+                y: 1.05,
+                z: 1.05,
+                duration: 1,
+                delay: 0.5, // Wait for fade-in
+                yoyo: true,
+                repeat: -1,
+                ease: "sine.inOut",
+              })
+            })
+          })
+        })
+      })
+
+      // Mark initialization as complete
+      setHasInitializedHints(true)
+    }, totalAnimationTime) // Dynamic delay based on number of cards
+
+    return () => clearTimeout(timeoutId)
+  }, [gridState, loadingGrid, gridWidth, hasInitializedHints]) // Include necessary dependencies
 
   return (
     <div className="relative h-full w-full select-none">
