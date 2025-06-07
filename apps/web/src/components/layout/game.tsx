@@ -37,6 +37,7 @@ interface GameInstance {
   }[]
   interactionOverlay: THREE.Mesh
   activeParticles: THREE.Points[]
+  activeShockwaves: THREE.Mesh[]
   gameActiveThreeJS: boolean
   animationFrameId?: number
   raycaster: THREE.Raycaster
@@ -71,6 +72,7 @@ interface GameInstance {
     maxRadius: number,
     duration: number,
   ) => void
+  updateShockwaves: (delta: number) => void
 
   onWindowResize: () => void
   onCanvasClick: (event: MouseEvent) => void
@@ -98,6 +100,9 @@ const FACE_DOWN_EMISSIVE_GRID_COLOR = 0x00ffff // Cyan
 const FACE_DOWN_BASE_COLOR = 0x0d0c1d // Dark background
 const WINNING_STROKE_COLOR = new THREE.Color(0x39ff14) // Lime green
 const REQUIRED_TO_WIN = 3 // This might need to be dynamic or passed if game rules change
+
+// Helper function for linear interpolation
+const lerp = (a: number, b: number, t: number) => a * (1 - t) + b * t
 
 // Helper function to create character image texture
 const createCharacterTexture = (imageId: number): Promise<THREE.Texture> => {
@@ -157,6 +162,7 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
     const inst: Partial<GameInstance> = {
       gridCells3D: [],
       activeParticles: [],
+      activeShockwaves: [],
       gameActiveThreeJS: true,
     }
 
@@ -263,9 +269,9 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
       inst.composer.addPass(renderPass)
       const bloomPass = new UnrealBloomPass(
         new THREE.Vector2(currentMount.clientWidth, currentMount.clientHeight),
-        0.2, // Further reduced bloom strength
-        0.1, // Reduced bloom radius
-        0.8, // Much higher threshold - only very bright things bloom
+        0.5, // Increased bloom strength
+        0.4, // Increased bloom radius
+        0.3, // Lowered threshold - more things will bloom
       )
       inst.composer.addPass(bloomPass)
     } catch (e) {
@@ -293,24 +299,99 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
       speedRange: number,
       lifetime: number,
     ) => {
-      // Particle creation logic placeholder
-      console.log("Creating particles:", {
-        count,
-        position,
-        color,
-        size,
-        speedRange,
-        lifetime,
+      if (!inst.scene) return
+
+      const geometry = new THREE.BufferGeometry()
+      const vertices = []
+      const velocities = []
+      const lifetimes = []
+
+      for (let i = 0; i < count; i++) {
+        vertices.push(position.x, position.y, position.z)
+
+        const theta = Math.random() * 2 * Math.PI
+        const phi = Math.acos(2 * Math.random() - 1)
+        const speed = lerp(speedRange * 0.2, speedRange, Math.random())
+
+        velocities.push(
+          speed * Math.sin(phi) * Math.cos(theta),
+          speed * Math.sin(phi) * Math.sin(theta),
+          speed * Math.cos(phi),
+        )
+
+        lifetimes.push(Math.random() * lifetime)
+      }
+
+      geometry.setAttribute(
+        "position",
+        new THREE.Float32BufferAttribute(vertices, 3),
+      )
+      geometry.setAttribute(
+        "velocity",
+        new THREE.Float32BufferAttribute(velocities, 3),
+      )
+      geometry.setAttribute(
+        "lifetime",
+        new THREE.Float32BufferAttribute(lifetimes, 1),
+      )
+
+      const material = new THREE.PointsMaterial({
+        color: color,
+        size: size,
+        transparent: true,
+        opacity: 1.0,
+        blending: THREE.AdditiveBlending,
+        depthTest: false,
       })
+
+      const particles = new THREE.Points(geometry, material)
+      particles.userData.lifetimes = lifetimes
+      particles.userData.initialLifetime = lifetime
+
+      inst.activeParticles?.push(particles)
+      inst.scene.add(particles)
     }
 
     inst.updateParticles = (delta: number) => {
-      // Particle update logic placeholder
-      if (inst.activeParticles) {
-        inst.activeParticles.forEach((particle, index) => {
-          // Update particle logic here
-        })
-      }
+      if (!inst.activeParticles || inst.activeParticles.length === 0) return
+
+      inst.activeParticles.forEach((particles, pIndex) => {
+        const geometry = particles.geometry as THREE.BufferGeometry
+        const positions = geometry.getAttribute(
+          "position",
+        ) as THREE.BufferAttribute
+        const velocities = geometry.getAttribute(
+          "velocity",
+        ) as THREE.BufferAttribute
+        const lifetimes = particles.userData.lifetimes
+
+        let allDead = true
+        for (let i = 0; i < positions.count; i++) {
+          if (lifetimes[i] > 0) {
+            allDead = false
+            lifetimes[i] -= delta
+
+            positions.setX(i, positions.getX(i) + velocities.getX(i) * delta)
+            positions.setY(i, positions.getY(i) + velocities.getY(i) * delta)
+            positions.setZ(i, positions.getZ(i) + velocities.getZ(i) * delta)
+          }
+        }
+
+        const material = particles.material as THREE.PointsMaterial
+        material.opacity = Math.max(
+          0,
+          lifetimes[0] / particles.userData.initialLifetime,
+        )
+
+        if (allDead) {
+          inst.scene?.remove(particles)
+          geometry.dispose()
+          material.dispose()
+          inst.activeParticles?.splice(pIndex, 1)
+        } else {
+          positions.needsUpdate = true
+        }
+      })
     }
 
     inst.createShockwave = (
@@ -319,12 +400,60 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
       maxRadius: number,
       duration: number,
     ) => {
-      // Shockwave creation logic placeholder
-      console.log("Creating shockwave:", {
-        position,
-        color,
-        maxRadius,
-        duration,
+      if (!inst.scene) return
+      const shockwaveGeometry = new THREE.RingGeometry(0.1, maxRadius, 64)
+      const shockwaveMaterial = new THREE.ShaderMaterial({
+        uniforms: {
+          time: { value: 0 },
+          color: { value: new THREE.Color(color) },
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float time; // from 0 to 1
+          uniform vec3 color;
+          varying vec2 vUv;
+          void main() {
+            float radius = length(vUv - 0.5); // Center is at 0.5, 0.5
+            float innerEdge = time * 0.5;
+            float outerEdge = innerEdge + 0.1;
+            float opacity = 1.0 - smoothstep(innerEdge, outerEdge, radius);
+            opacity *= (1.0 - time); // Fade out over time
+            gl_FragColor = vec4(color, opacity);
+          }
+        `,
+        transparent: true,
+      })
+
+      const shockwave = new THREE.Mesh(shockwaveGeometry, shockwaveMaterial)
+      shockwave.position.copy(position)
+      shockwave.userData.duration = duration
+      shockwave.userData.time = 0
+
+      inst.activeShockwaves?.push(shockwave)
+      inst.scene.add(shockwave)
+    }
+
+    inst.updateShockwaves = (delta: number) => {
+      if (!inst.activeShockwaves || inst.activeShockwaves.length === 0) return
+
+      inst.activeShockwaves.forEach((shockwave, sIndex) => {
+        shockwave.userData.time += delta
+        const progress = shockwave.userData.time / shockwave.userData.duration
+        ;(shockwave.material as THREE.ShaderMaterial).uniforms.time.value =
+          progress
+
+        if (progress >= 1.0) {
+          inst.scene?.remove(shockwave)
+          shockwave.geometry.dispose()
+          ;(shockwave.material as THREE.Material).dispose()
+          inst.activeShockwaves?.splice(sIndex, 1)
+        }
       })
     }
 
@@ -358,6 +487,8 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
 
       inst.activeParticles?.forEach((p) => inst.scene?.remove(p))
       inst.activeParticles = []
+      inst.activeShockwaves?.forEach((s) => inst.scene?.remove(s))
+      inst.activeShockwaves = []
 
       inst.gridCells3D?.forEach((cell) => {
         if (cell.mesh) {
@@ -468,6 +599,13 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
         materials.forEach((m) => {
           m.opacity = 1
         })
+        // Remove hint mesh if it exists from a previous game state
+        if (cardMesh.userData.hintOutlineMesh) {
+          inst.scene?.remove(cardMesh.userData.hintOutlineMesh)
+          cardMesh.userData.hintOutlineMesh.geometry.dispose()
+          cardMesh.userData.hintOutlineMesh.material.dispose()
+          cardMesh.userData.hintOutlineMesh = null
+        }
 
         inst.scene!.add(cardMesh)
         inst.gridCells3D?.push({
@@ -482,16 +620,16 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
 
     // Simplified flip card visual logic
     inst.internalFlipCardVisuals = (cardMesh: THREE.Mesh, cardData: any) => {
-      if (!inst.gameActiveThreeJS || !cardMesh || !cardMesh.userData) return
-      console.log("Starting flip animation, disabling game interaction")
-      inst.gameActiveThreeJS = false
+      // This is a purely visual function; it should not gate itself or manage game state.
+      if (!cardMesh || !cardMesh.userData) return
+      console.log("Starting flip animation visual")
 
       const originalZ = cardMesh.position.z
       const liftZ = originalZ + CARD_LIFT_AMOUNT
       const currentRotationY = cardMesh.rotation.y
       const targetRotationY = cardMesh.userData.revealed
-        ? cardMesh.userData.originalYRotation
-        : cardMesh.userData.originalYRotation + Math.PI
+        ? cardMesh.userData.originalYRotation + Math.PI
+        : cardMesh.userData.originalYRotation
 
       const faceMaterial = (
         cardMesh.material as THREE.Material[]
@@ -532,44 +670,9 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
           cardMesh.scale.setScalar(obj.scale)
         })
         .onComplete(() => {
-          if (cardMesh.userData.revealed) {
-            inst.createShockwave?.(
-              cardMesh.position,
-              cardColor,
-              CARD_WIDTH * 1.5,
-              400,
-            )
-            inst.createParticles?.(
-              50,
-              cardMesh.position,
-              cardColor,
-              0.15,
-              5,
-              0.7,
-            )
-          }
-          // Complete rotation and lower
-          new TWEEN.Tween({
-            rotY: cardMesh.rotation.y,
-            posZ: cardMesh.position.z,
-            scale: cardMesh.scale.x,
-          })
-            .to({ rotY: targetRotationY, posZ: originalZ, scale: 1.0 }, 300)
-            .easing(TWEEN.Easing.Elastic.Out)
-            .onUpdate((obj: any) => {
-              cardMesh.rotation.y = obj.rotY
-              cardMesh.position.z = obj.posZ
-              cardMesh.scale.setScalar(obj.scale)
-            })
-            .onComplete(() => {
-              cardMesh.rotation.y = targetRotationY
-              cardMesh.scale.set(1, 1, 1)
-              console.log(
-                "Flip animation complete, re-enabling game interaction",
-              )
-              inst.gameActiveThreeJS = true
-            })
-            .start()
+          cardMesh.rotation.y = targetRotationY
+          cardMesh.scale.set(1, 1, 1)
+          console.log("Flip animation complete")
         })
         .start()
     }
@@ -639,15 +742,60 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
       // Check if we have enough matches to win (3 or more)
       const isWin = matchingCards.length >= REQUIRED_TO_WIN
 
-      return { isWin, cards: matchingCards }
+      // If it's a win, we return all matching cards.
+      // If not, we check if there are 2 matches to hint.
+      if (isWin) {
+        return { isWin, cards: matchingCards }
+      } else {
+        const hintCards = matchingCards.length >= 2 ? matchingCards : []
+        return { isWin: false, cards: hintCards }
+      }
     }
 
     inst.internalAnimateWinningCards = (winningCardMeshes: THREE.Mesh[]) => {
-      console.log(
-        "Internal Three.js win animation sequence started for meshes:",
-        winningCardMeshes,
-      )
-      setTimeout(() => onWinSequenceComplete(winAmount), 500)
+      if (!inst.scene) return
+      console.log("Starting final win animation sequence.")
+
+      // 1. All non-winning cards fade out
+      inst.gridCells3D?.forEach((cell) => {
+        if (!winningCardMeshes.includes(cell.mesh)) {
+          new TWEEN.Tween(cell.mesh.scale)
+            .to({ x: 0.01, y: 0.01, z: 0.01 }, NON_WINNING_FADE_DURATION)
+            .easing(TWEEN.Easing.Exponential.In)
+            .start()
+        }
+      })
+
+      // 2. Winning cards do a dramatic pulse
+      winningCardMeshes.forEach((cardMesh, index) => {
+        new TWEEN.Tween(cardMesh.scale)
+          .to({ x: 1.3, y: 1.3, z: 1.3 }, 400)
+          .delay(index * 100)
+          .easing(TWEEN.Easing.Elastic.Out)
+          .yoyo(true)
+          .repeat(1)
+          .onComplete(() => {
+            // After the final pulse, on the last card, trigger the completion callback
+            if (index === winningCardMeshes.length - 1) {
+              setTimeout(() => {
+                console.log(
+                  "Win animation complete. Calling onWinSequenceComplete.",
+                )
+                onWinSequenceComplete(winAmount)
+              }, 500) // Delay before notification
+            }
+          })
+          .start()
+
+        inst.createParticles?.(
+          200,
+          cardMesh.position,
+          cardMesh.userData.originalFaceUpColor,
+          0.2,
+          10,
+          1.5,
+        )
+      })
     }
 
     inst.internalStartFuseAnimation = (winningCardMeshes: THREE.Mesh[]) => {
@@ -758,10 +906,10 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
           .start()
       })
 
-      // Trigger win sequence completion after animations
+      // Trigger final win sequence animation after the pulse
       setTimeout(() => {
         inst.internalAnimateWinningCards?.(winningCardMeshes)
-      }, 1500) // Allow time for flash animations to complete
+      }, 1200) // Allow time for flash animations to complete
     }
 
     inst.internalResetGameVisuals = () => {
@@ -775,11 +923,15 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
       console.log(`Showing match hints for ${matchingCardMeshes.length} cards`)
 
       matchingCardMeshes.forEach((cardMesh) => {
+        // Do not show hints for cards that are part of a win animation
+        if (cardMesh.userData.outlineMesh) return
+
         // Remove existing hint outline if any
         if (cardMesh.userData.hintOutlineMesh) {
           inst.scene?.remove(cardMesh.userData.hintOutlineMesh)
           cardMesh.userData.hintOutlineMesh.geometry?.dispose()
           cardMesh.userData.hintOutlineMesh.material?.dispose()
+          cardMesh.userData.hintOutlineMesh = null
         }
 
         // Create thicker hint outline mesh
@@ -894,7 +1046,7 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
       const cardMeshes =
         inst.gridCells3D
           ?.map((cell) => cell.mesh)
-          ?.filter((mesh) => mesh?.visible) ?? []
+          ?.filter((mesh) => mesh?.visible && !mesh.userData.revealed) ?? []
 
       const intersects = inst.raycaster.intersectObjects(cardMeshes, false)
 
@@ -953,6 +1105,7 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
       const delta = inst.clock!.getDelta()
       TWEEN.update()
       inst.updateParticles?.(delta)
+      inst.updateShockwaves?.(delta)
 
       // Animate interaction overlay
       if (inst.interactionOverlay?.visible) {
@@ -1022,6 +1175,23 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
         const cardMesh = cell3D.mesh
         const newRevealedState = squareData.revealed
         const oldRevealedState = cardMesh.userData.revealed
+
+        // On board reset, reset cards visually
+        if (oldRevealedState && !newRevealedState) {
+          cardMesh.rotation.y = cardMesh.userData.originalYRotation
+          cardMesh.scale.set(1, 1, 1)
+          cardMesh.visible = true
+          cardMesh.userData.revealed = false
+          // Also clear any win/hint outlines
+          if (cardMesh.userData.outlineMesh) {
+            inst.scene?.remove(cardMesh.userData.outlineMesh)
+            cardMesh.userData.outlineMesh = null
+          }
+          if (cardMesh.userData.hintOutlineMesh) {
+            inst.scene?.remove(cardMesh.userData.hintOutlineMesh)
+            cardMesh.userData.hintOutlineMesh = null
+          }
+        }
 
         // Update material if imageId changed (e.g. board reset)
         if (cardMesh.userData.type !== squareData.imageId && newRevealedState) {
@@ -1110,16 +1280,18 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
           squareData.imageId,
         )
 
-        if (winResult?.isWin && winResult.cards.length >= REQUIRED_TO_WIN) {
+        if (winResult?.isWin) {
           // Found a winning combination (3+) - trigger fuse animation
           const winningMeshes = winResult.cards
             .map((card) => card.mesh)
             .filter(Boolean)
+
           if (winningMeshes.length >= REQUIRED_TO_WIN) {
             console.log(
               `Win detected for cards: ${winResult.cards.map((c) => c.index).join(", ")}`,
             )
-
+            // Clear any hints that might be showing on these winning cards
+            inst.internalClearMatchHints?.()
             // Only trigger animation if we haven't already animated this combination
             const hasExistingOutline = winningMeshes.some(
               (mesh) => mesh.userData.outlineMesh,
@@ -1128,7 +1300,7 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
               inst.internalStartFuseAnimation?.(winningMeshes)
             }
           }
-        } else if (winResult?.cards.length >= 2) {
+        } else if (winResult && winResult.cards.length >= 2) {
           // Show hint borders for 2+ card matches (but not wins)
           const hintMeshes = winResult.cards
             .map((card) => card.mesh)
@@ -1152,6 +1324,10 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
       const inst = gameInstanceRef.current
       const shouldBeActive = !isInteracting && !loadingGrid
       inst.gameActiveThreeJS = shouldBeActive
+
+      console.log(
+        `Interaction state change: isInteracting=${isInteracting}, loadingGrid=${loadingGrid}, gameActiveThreeJS=${shouldBeActive}`,
+      )
 
       // Animate the interaction overlay
       const overlay = inst.interactionOverlay
@@ -1183,20 +1359,6 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
       gameInstanceRef.current.gameActiveThreeJS = true
     }
   }, [loadingGrid, isInteracting])
-
-  // Safety mechanism: reset game to active state if it gets stuck inactive
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (gameInstanceRef.current && !isInteracting && !loadingGrid) {
-        if (!gameInstanceRef.current.gameActiveThreeJS) {
-          console.log("🚨 Safety reset: Re-enabling game interaction")
-          gameInstanceRef.current.gameActiveThreeJS = true
-        }
-      }
-    }, 2000) // Reset after 2 seconds if stuck
-
-    return () => clearTimeout(timer)
-  }, [gridState, isInteracting, loadingGrid])
 
   return (
     <div className="relative h-full w-full select-none">
