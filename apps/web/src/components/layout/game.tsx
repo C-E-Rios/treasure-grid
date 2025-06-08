@@ -41,7 +41,6 @@ const NEON_COLORS = [
   0xff6a00, // Neon Orange
 ]
 const FACE_DOWN_COLOR = 0x1a1a2e
-const FACE_DOWN_EMISSIVE = 0x00ffff
 const WINNING_COLOR = 0x39ff14
 const SCENE_BACKGROUND = 0x32305b // Darker background for better contrast
 
@@ -365,7 +364,7 @@ const ThreeJsGame: React.FC<ThreeJsGameProps> = ({
             new THREE.MeshStandardMaterial({ color: FACE_DOWN_COLOR }), // bottom
             new THREE.MeshStandardMaterial({
               color: FACE_DOWN_COLOR,
-              emissive: FACE_DOWN_EMISSIVE,
+              emissive: NEON_COLORS[index % NEON_COLORS.length],
               emissiveIntensity: 0.3,
             }), // front
             new THREE.MeshStandardMaterial({ color: 0xffffff }), // back
