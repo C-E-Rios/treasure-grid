@@ -1,5 +1,6 @@
 "use client"
 
+import { Suspense } from "react"
 import React, { useEffect, useState } from "react"
 import { useAccount } from "wagmi"
 import { useSearchParams, useRouter } from "next/navigation"
@@ -23,7 +24,7 @@ import { gameManagerABI } from "@/lib/contractABI" // Your existing ABI
 const GRID_SIZE = 36 // 6x6 grid
 const GRID_WIDTH = 6
 
-const GameBoard: React.FC = () => {
+const GameBoardContent: React.FC = () => {
   const { address } = useAccount()
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -218,6 +219,14 @@ const GameBoard: React.FC = () => {
         }}
       />
     </div>
+  )
+}
+
+const GameBoard: React.FC = () => {
+  return (
+    <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-black/30 text-white">Loading Game...</div>}>
+      <GameBoardContent />
+    </Suspense>
   )
 }
 

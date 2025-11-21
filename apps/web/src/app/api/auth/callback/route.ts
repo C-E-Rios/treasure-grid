@@ -4,7 +4,7 @@ import {
   getTwitterProfile,
   storeTwitterConnection,
   isTwitterAccountAllowed,
-} from "@/lib/twitter-auth"
+} from "@/lib/twitter-auth-server"
 
 export async function GET(request: NextRequest) {
   try {

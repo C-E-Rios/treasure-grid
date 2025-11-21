@@ -28,7 +28,7 @@ export function useTwitterHandle(address: string | null) {
           .from("active_sessions")
           .select("x_handle")
           .eq("wallet_address", address)
-          .single()
+          .maybeSingle()
 
         setTwitterHandle(data?.x_handle || null)
       } catch (error) {

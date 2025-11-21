@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, Suspense } from "react"
 import { useAccount } from "wagmi"
 import { useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
@@ -22,7 +22,7 @@ interface ConnectTwitterProps {
   onConnected?: () => void
 }
 
-export function ConnectTwitter({ onConnected }: ConnectTwitterProps) {
+function ConnectTwitterContent({ onConnected }: ConnectTwitterProps) {
   const { address, isConnected } = useAccount()
   const [isTwitterConnected, setIsTwitterConnected] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
@@ -159,5 +159,13 @@ export function ConnectTwitter({ onConnected }: ConnectTwitterProps) {
         </Button>
       )}
     </div>
+  )
+}
+
+export function ConnectTwitter(props: ConnectTwitterProps) {
+  return (
+    <Suspense fallback={<Button disabled className="bg-secondary/50 text-secondary-foreground">Loading...</Button>}>
+      <ConnectTwitterContent {...props} />
+    </Suspense>
   )
 }

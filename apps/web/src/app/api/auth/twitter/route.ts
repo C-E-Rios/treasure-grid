@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { generateState, getTwitterAuthUrl } from "@/lib/twitter-auth"
+import { generateState, getTwitterAuthUrl } from "@/lib/twitter-auth-server"
 
 export async function GET(request: NextRequest) {
   try {
@@ -19,19 +19,13 @@ export async function GET(request: NextRequest) {
     const state = generateState()
     console.log("Generated state:", state.substring(0, 10) + "...")
 
-    const authUrl = getTwitterAuthUrl(state, walletAddress)
+    const { url: authUrl, codeVerifier } = getTwitterAuthUrl(state, walletAddress)
     console.log(
       "Generated auth URL (partial):",
       authUrl.substring(0, 50) + "...",
     )
 
-    // Extract code_verifier from the URL (hacky but works for this example)
-    const urlParams = new URLSearchParams(authUrl.split("?")[1])
-    const codeVerifier = urlParams.get("code_verifier")
-
-    const response = NextResponse.json({
-      url: authUrl.split("&code_verifier")[0],
-    }) // Strip code_verifier from client response
+    const response = NextResponse.json({ url: authUrl })
 
     response.cookies.set("twitter_oauth_state", state, {
       httpOnly: true,
